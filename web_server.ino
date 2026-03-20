@@ -67,7 +67,7 @@ void handleRootPage(WiFiClient client) {
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>? ESP32 UART 服务器</h1>";
+  html += "<h1>📡 ESP32 UART 服务器</h1>";
   html += "<div class='info'>";
   html += "<strong>固件版本:</strong> " + String(FIRMWARE_VERSION) + "<br>";
   html += "<strong>运行模式:</strong> " + String(currentMode == MODE_CLIENT ? "客户端" : "服务器") + "<br>";

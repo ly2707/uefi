@@ -1,13 +1,13 @@
-ï»¿// ==================== ç”µæ± ç›‘æµ‹ ====================
+// ==================== µç³Ø¼à²â ====================
 void checkBattery() {
   int adcValue = analogRead(BATTERY_ADC_PIN);
-  batteryVoltage = (adcValue / 4095.0) * 3.3 * 2;  // å‡è®¾åˆ†å‹æ¯”ä¸º2
+  batteryVoltage = (adcValue / 4095.0) * 3.3 * 2;  // ¼ÙÉè·ÖÑ¹±ÈÎª2
   
   if (batteryVoltage < BATTERY_LOW_VOLTAGE && batteryVoltage > 2.0) {
     if (!lowBattery) {
       lowBattery = true;
-      Serial.println("? ä½ç”µé‡è­¦å‘Šï¼ç”µå‹: " + String(batteryVoltage) + "V");
-      // ä½ç”µé‡LEDæŠ¥è­¦
+      Serial.println("? µÍµçÁ¿¾¯¸æ£¡µçÑ¹: " + String(batteryVoltage) + "V");
+      // µÍµçÁ¿LED±¨¾¯
       for (int i = 0; i < 5; i++) {
         setLED(CRGB(255, 0, 0));
         delay(200);
@@ -20,25 +20,25 @@ void checkBattery() {
   }
 }
 
-// ==================== SDå¡çŠ¶æ€æ£€æµ‹ ====================
+// ==================== SD¿¨×´Ì¬¼ì²â ====================
 void checkSDCardStatus() {
   static bool lastSDCardReady = sdCardReady;
   
-  // æ£€æŸ¥SDå¡çŠ¶æ€
+  // ¼ì²éSD¿¨×´Ì¬
   if (sdCardReady) {
-    // å°è¯•è¯»å–SDå¡æ ¹ç›®å½•ï¼Œæ£€æŸ¥æ˜¯å¦ä»ç„¶å¯ç”¨
+    // ³¢ÊÔ¶ÁÈ¡SD¿¨¸ùÄ¿Â¼£¬¼ì²éÊÇ·ñÈÔÈ»¿ÉÓÃ
     File root = SD.open("/");
     if (!root) {
-      // SDå¡ä¸¢å¤±
+      // SD¿¨¶ªÊ§
       sdCardReady = false;
       sdCardError = true;
       if (lastSDCardReady) {
-        // æœåŠ¡å™¨æ¨¡å¼ä¸‹æç¤ºï¼Œå®¢æˆ·ç«¯æ¨¡å¼ä¸‹é™é»˜
+        // ·şÎñÆ÷Ä£Ê½ÏÂÌáÊ¾£¬¿Í»§¶ËÄ£Ê½ÏÂ¾²Ä¬
           if (currentMode == MODE_SERVER) {
-            Serial.println("? SDå¡å·²ç§»é™¤ï¼");
-            Serial.println("? æ—¥å¿—è®°å½•å·²æš‚åœ");
+            Serial.println("? SD¿¨ÒÑÒÆ³ı£¡");
+            Serial.println("? ÈÕÖ¾¼ÇÂ¼ÒÑÔİÍ£");
           }
-        // LEDé—ªçƒæŠ¥è­¦
+        // LEDÉÁË¸±¨¾¯
         for (int i = 0; i < 3; i++) {
           setLED(CRGB(255, 0, 0));
           delay(200);
@@ -50,15 +50,15 @@ void checkSDCardStatus() {
       root.close();
     }
   } else {
-    // SDå¡å·²ä¸¢å¤±ï¼Œå°è¯•é‡æ–°åˆå§‹åŒ–
+    // SD¿¨ÒÑ¶ªÊ§£¬³¢ÊÔÖØĞÂ³õÊ¼»¯
     initSDCard();
     if (sdCardReady && !lastSDCardReady) {
-        // æœåŠ¡å™¨æ¨¡å¼ä¸‹æç¤ºï¼Œå®¢æˆ·ç«¯æ¨¡å¼ä¸‹é™é»˜
+        // ·şÎñÆ÷Ä£Ê½ÏÂÌáÊ¾£¬¿Í»§¶ËÄ£Ê½ÏÂ¾²Ä¬
         if (currentMode == MODE_SERVER) {
-          Serial.println("? SDå¡å·²é‡æ–°è¿æ¥ï¼");
-          Serial.println("? æ—¥å¿—è®°å½•å·²æ¢å¤");
+          Serial.println("? SD¿¨ÒÑÖØĞÂÁ¬½Ó£¡");
+          Serial.println("? ÈÕÖ¾¼ÇÂ¼ÒÑ»Ö¸´");
         }
-      // LEDé—ªçƒæç¤º
+      // LEDÉÁË¸ÌáÊ¾
       for (int i = 0; i < 3; i++) {
         setLED(CRGB(0, 255, 0));
         delay(200);
@@ -71,26 +71,26 @@ void checkSDCardStatus() {
   lastSDCardReady = sdCardReady;
 }
 
-// ==================== SDå¡ç®¡ç† ====================
+// ==================== SD¿¨¹ÜÀí ====================
 void initSDCard() {
-  // å¼€å¯SDå¡ç”µæº
+  // ¿ªÆôSD¿¨µçÔ´
   digitalWrite(SD_POWER_PIN, HIGH);
   delay(100);
   
-  // åˆå§‹åŒ–SPIï¼ˆSCK=12, MISO=13, MOSI=11, CS=10ï¼‰
+  // ³õÊ¼»¯SPI£¨SCK=12, MISO=13, MOSI=11, CS=10£©
   SPI.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS_PIN);
   
   if (SD.begin(SD_CS_PIN)) {
     sdCardReady = true;
     sdCardError = false;
-    // æœåŠ¡å™¨æ¨¡å¼ä¸‹æç¤ºï¼Œå®¢æˆ·ç«¯æ¨¡å¼ä¸‹é™é»˜
+    // ·şÎñÆ÷Ä£Ê½ÏÂÌáÊ¾£¬¿Í»§¶ËÄ£Ê½ÏÂ¾²Ä¬
     if (currentMode == MODE_SERVER && debugMode) {
-      Serial.println("? SDå¡åˆå§‹åŒ–æˆåŠŸ");
-      Serial.println("  å®¹é‡: " + String(SD.cardSize() / (1024 * 1024)) + " MB");
-      Serial.println("  SPIå¼•è„š: SCK=" + String(SD_SCK) + " MISO=" + String(SD_MISO) + " MOSI=" + String(SD_MOSI) + " CS=" + String(SD_CS_PIN));
+      Serial.println("? SD¿¨³õÊ¼»¯³É¹¦");
+      Serial.println("  ÈİÁ¿: " + String(SD.cardSize() / (1024 * 1024)) + " MB");
+      Serial.println("  SPIÒı½Å: SCK=" + String(SD_SCK) + " MISO=" + String(SD_MISO) + " MOSI=" + String(SD_MOSI) + " CS=" + String(SD_CS_PIN));
     }
     
-    // åˆ›å»ºå¿…è¦çš„ç›®å½•
+    // ´´½¨±ØÒªµÄÄ¿Â¼
     if (currentMode == MODE_CLIENT) {
       createDirectory("/client");
       createDirectory("/client/" + client_id);
@@ -100,10 +100,10 @@ void initSDCard() {
   } else {
     sdCardReady = false;
     sdCardError = true;
-    // æœåŠ¡å™¨æ¨¡å¼ä¸‹æç¤ºï¼Œå®¢æˆ·ç«¯æ¨¡å¼ä¸‹é™é»˜
+    // ·şÎñÆ÷Ä£Ê½ÏÂÌáÊ¾£¬¿Í»§¶ËÄ£Ê½ÏÂ¾²Ä¬
     if (currentMode == MODE_SERVER && debugMode) {
-      Serial.println("? SDå¡åˆå§‹åŒ–å¤±è´¥ - å­˜å‚¨åŠŸèƒ½å·²ç¦ç”¨");
-      Serial.println("  è¯·æ£€æŸ¥SDå¡å¼•è„šæ¥çº¿: SCK=" + String(SD_SCK) + " MISO=" + String(SD_MISO) + " MOSI=" + String(SD_MOSI) + " CS=" + String(SD_CS_PIN));
+      Serial.println("? SD¿¨³õÊ¼»¯Ê§°Ü - ´æ´¢¹¦ÄÜÒÑ½ûÓÃ");
+      Serial.println("  Çë¼ì²éSD¿¨Òı½Å½ÓÏß: SCK=" + String(SD_SCK) + " MISO=" + String(SD_MISO) + " MOSI=" + String(SD_MOSI) + " CS=" + String(SD_CS_PIN));
     }
   }
 }
@@ -113,7 +113,7 @@ void powerOffSDCard() {
     SD.end();
     digitalWrite(SD_POWER_PIN, LOW);
     sdCardReady = false;
-    Serial.println("SDå¡å·²æ–­ç”µ");
+    Serial.println("SD¿¨ÒÑ¶Ïµç");
   }
 }
 
@@ -128,15 +128,15 @@ void powerOnSDCard() {
 void createDirectory(String path) {
   if (sdCardReady && !SD.exists(path)) {
     SD.mkdir(path);
-    Serial.println("  åˆ›å»ºç›®å½•: " + path);
+    Serial.println("  ´´½¨Ä¿Â¼: " + path);
   }
 }
 
 void saveDataToSD(String data, String clientId, bool isServer) {
   if (!sdCardReady) {
-    // æœåŠ¡å™¨æ¨¡å¼ä¸‹æç¤ºï¼Œå®¢æˆ·ç«¯æ¨¡å¼ä¸‹é™é»˜
+    // ·şÎñÆ÷Ä£Ê½ÏÂÌáÊ¾£¬¿Í»§¶ËÄ£Ê½ÏÂ¾²Ä¬
     if (isServer) {
-      Serial.println("? SDå¡ä¸å¯ç”¨ï¼Œæ•°æ®æœªä¿å­˜: " + data);
+      Serial.println("? SD¿¨²»¿ÉÓÃ£¬Êı¾İÎ´±£´æ: " + data);
     }
     return;
   }
@@ -158,11 +158,11 @@ void saveDataToSD(String data, String clientId, bool isServer) {
     file.close();
   } else {
     sdCardError = true;
-    sdCardReady = false;  // æ ‡è®°SDå¡ä¸ºä¸å¯ç”¨
-    // æœåŠ¡å™¨æ¨¡å¼ä¸‹æç¤ºï¼Œå®¢æˆ·ç«¯æ¨¡å¼ä¸‹é™é»˜
+    sdCardReady = false;  // ±ê¼ÇSD¿¨Îª²»¿ÉÓÃ
+    // ·şÎñÆ÷Ä£Ê½ÏÂÌáÊ¾£¬¿Í»§¶ËÄ£Ê½ÏÂ¾²Ä¬
     if (isServer) {
-      Serial.println("? æ— æ³•å†™å…¥SDå¡: " + path);
-      Serial.println("? SDå¡å¯èƒ½å·²ç§»é™¤");
+      Serial.println("? ÎŞ·¨Ğ´ÈëSD¿¨: " + path);
+      Serial.println("? SD¿¨¿ÉÄÜÒÑÒÆ³ı");
     }
   }
 }
