@@ -34,10 +34,10 @@ void checkSDCardStatus() {
       sdCardError = true;
       if (lastSDCardReady) {
         // 服务器模式下提示，客户端模式下静默
-        if (currentMode == MODE_SERVER) {
-          Serial.println("? SD卡已移除！");
-          Serial.println("? 日志记录已暂停");
-        }
+          if (currentMode == MODE_SERVER) {
+            Serial.println("? SD卡已移除！");
+            Serial.println("? 日志记录已暂停");
+          }
         // LED闪烁报警
         for (int i = 0; i < 3; i++) {
           setLED(CRGB(255, 0, 0));
@@ -53,11 +53,11 @@ void checkSDCardStatus() {
     // SD卡已丢失，尝试重新初始化
     initSDCard();
     if (sdCardReady && !lastSDCardReady) {
-      // 服务器模式下提示，客户端模式下静默
-      if (currentMode == MODE_SERVER) {
-        Serial.println("? SD卡已重新连接！");
-        Serial.println("? 日志记录已恢复");
-      }
+        // 服务器模式下提示，客户端模式下静默
+        if (currentMode == MODE_SERVER) {
+          Serial.println("? SD卡已重新连接！");
+          Serial.println("? 日志记录已恢复");
+        }
       // LED闪烁提示
       for (int i = 0; i < 3; i++) {
         setLED(CRGB(0, 255, 0));

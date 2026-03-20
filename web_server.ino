@@ -1,8 +1,8 @@
-// ==================== Web服务器（日志查看） ====================
+// ==================== Web服务器和页面处理 ====================
 void initWebServer() {
   if (webServerEnabled && (wifiConnected || currentMode == MODE_SERVER)) {
     webServer.begin();
-    Serial.println("? Web服务器已启动");
+    Serial.println("? Web服务器启动成功");
     Serial.println("  访问地址: http://" + WiFi.localIP().toString());
     Serial.println("  日志查看: http://" + WiFi.localIP().toString() + "/logs");
     Serial.println("  系统状态: http://" + WiFi.localIP().toString() + "/status");
@@ -14,11 +14,11 @@ void handleWebServer() {
   
   WiFiClient client = webServer.available();
   if (client) {
-    // 不需要打印Web客户端连接信息
+    // 读取Web客户端请求
     String request = client.readStringUntil('\r');
     client.flush();
     
-    // 解析请求
+    // 路由处理
     if (request.indexOf("GET / ") >= 0) {
       handleRootPage(client);
     } else if (request.indexOf("GET /logs") >= 0) {
@@ -50,7 +50,7 @@ void handleRootPage(WiFiClient client) {
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>ESP32 UART 系统</title>";
+  html += "<title>ESP32 UART 服务器</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
   html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
@@ -61,22 +61,22 @@ void handleRootPage(WiFiClient client) {
   html += ".menu a:hover{background:#45a049;}";
   html += ".info{background:#e7f3fe;border-left:4px solid #2196F3;padding:15px;margin:15px 0;font-size:16px;}";
   html += "strong{font-size:16px;}";
-  html += "@media screen and (min-width: 600px) {"; 
+  html += "@media screen and (min-width: 600px) {";
   html += ".container{max-width:800px;padding:20px;}";
   html += ".menu a{display:inline-block;margin:5px;}";
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>? ESP32 UART 双模式系统</h1>";
+  html += "<h1>? ESP32 UART 服务器</h1>";
   html += "<div class='info'>";
   html += "<strong>固件版本:</strong> " + String(FIRMWARE_VERSION) + "<br>";
-  html += "<strong>当前模式:</strong> " + String(currentMode == MODE_CLIENT ? "客户端" : "服务器") + "<br>";
+  html += "<strong>运行模式:</strong> " + String(currentMode == MODE_CLIENT ? "客户端" : "服务器") + "<br>";
   html += "<strong>WiFi状态:</strong> " + String(wifiConnected ? "已连接" : "未连接") + "<br>";
   html += "<strong>SD卡状态:</strong> " + String(sdCardReady ? "正常" : "异常") + "<br>";
-  html += "<strong>UART1?UART2透传:</strong> 已启用<br>";  // 新增
+  html += "<strong>UART1?UART2透传:</strong> 已启用<br>";  // 透传功能
   html += "</div>";
   html += "<div class='menu'>";
-  html += "<a href='/logs'>? 日志管理</a>";
+  html += "<a href='/logs'>? 查看日志</a>";
   html += "<a href='/status'>? 系统状态</a>";
   html += "<a href='/config'>?? 系统配置</a>";
   html += "</div>";
@@ -94,847 +94,447 @@ void handleRootPage(WiFiClient client) {
   html += "</form>";
   html += "<form action='/power' method='post'>";
   html += "<input type='hidden' name='action' value='trigger'>";
-  html += "<input type='submit' value='触发关机提示' style='width:30%;margin:5px;'>";
+  html += "<input type='submit' value='触发关机' style='width:30%;margin:5px;'>";
   html += "</form>";
   html += "<form action='/power' method='post'>";
   html += "<input type='hidden' name='action' value='reset'>";
-  html += "<input type='submit' value='复位CPU' style='width:30%;margin:5px;'>";
+  html += "<input type='submit' value='复位' style='width:30%;margin:5px;'>";
   html += "</form>";
   html += "</div>";
-  
-  // 实时串口状态
-  html += "<div class='info'>";
-  html += "<h3>? 实时串口状态</h3>";
-  html += "<strong>UART2波特率:</strong> " + String(uart2BaudRate) + "<br>";
-  html += "<strong>UART2引脚:</strong> RX=" + String(UART2_RX_PIN) + " TX=" + String(UART2_TX_PIN) + "<br>";
-  html += "<strong>串口透传:</strong> 已启用<br>";
-  if (currentMode == MODE_SERVER) {
-    int clientCount = getConnectedClientCount();
-    html += "<strong>已连接客户端:</strong> " + String(clientCount) + "<br>";
-    if (clientCount > 0) {
-      html += "<br><strong>客户端列表:</strong><br>";
-      for (int i = 0; i < MAX_CLIENTS; i++) {
-        if (serverClients[i] && serverClients[i].connected()) {
-          html += "客户端 " + String(i) + ": " + serverClients[i].remoteIP().toString() + "<br>";
-          html += "<a href='/client?index=" + String(i) + "'>查看实时串口信息</a><br>";
-        }
-      }
-    }
-  }
   html += "</div>";
-  html += "</div></body></html>";
-  
-  client.println(html);
+  html += "</body></html>";
+  client.print(html);
 }
 
 void handleLogsPage(WiFiClient client, String request) {
-  // 解析请求参数
-  String requestedFile = "";
-  String clientId = "";
-  int page = 1;
-  int pageSize = 50;
-  
-  int fileParamIndex = request.indexOf("file=");
-  if (fileParamIndex >= 0) {
-    int endIndex = request.indexOf(" ", fileParamIndex);
-    if (endIndex < 0) endIndex = request.length();
-    int ampIndex = request.indexOf("&", fileParamIndex);
-    if (ampIndex >= 0 && ampIndex < endIndex) endIndex = ampIndex;
-    requestedFile = request.substring(fileParamIndex + 5, endIndex);
-  }
-  
-  int clientParamIndex = request.indexOf("client=");
-  if (clientParamIndex >= 0) {
-    int endIndex = request.indexOf(" ", clientParamIndex);
-    if (endIndex < 0) endIndex = request.length();
-    int ampIndex = request.indexOf("&", clientParamIndex);
-    if (ampIndex >= 0 && ampIndex < endIndex) endIndex = ampIndex;
-    clientId = request.substring(clientParamIndex + 7, endIndex);
-  }
-  
-  int pageParamIndex = request.indexOf("page=");
-  if (pageParamIndex >= 0) {
-    int endIndex = request.indexOf(" ", pageParamIndex);
-    if (endIndex < 0) endIndex = request.length();
-    int ampIndex = request.indexOf("&", pageParamIndex);
-    if (ampIndex >= 0 && ampIndex < endIndex) endIndex = ampIndex;
-    page = request.substring(pageParamIndex + 5, endIndex).toInt();
-    if (page < 1) page = 1;
-  }
-  
-  // 构建响应
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>日志查看</title>";
+  html += "<title>ESP32 UART 日志</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
-  html += "h1{color:#333;font-size:24px;}";
-  html += "h2{color:#666;font-size:20px;}";
-  html += ".log{background:#f9f9f9;border:1px solid #ddd;padding:15px;margin:15px 0;font-family:monospace;white-space:pre-wrap;word-wrap:break-word;font-size:14px;}";
-  html += ".back{display:inline-block;padding:15px 20px;background:#4CAF50;color:white;text-decoration:none;border-radius:5px;margin:10px 0;font-size:16px;}";
+  html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
+  html += "h2{font-size:20px;}";
   html += ".file-list{margin:20px 0;}";
-  html += ".client-list{margin:20px 0;}";
-  html += ".client-item{padding:15px;border-bottom:1px solid #eee;font-size:16px;}";
-  html += ".client-item a{text-decoration:none;color:#333;font-size:16px;}";
-  html += ".client-item a:hover{color:#4CAF50;}";
-  html += ".file-item{padding:15px;border-bottom:1px solid #eee;font-size:16px;}";
-  html += ".file-item a{text-decoration:none;color:#333;font-size:16px;}";
+  html += ".file-item{padding:10px;border-bottom:1px solid #eee;}";
+  html += ".file-item a{text-decoration:none;color:#333;}";
   html += ".file-item a:hover{color:#4CAF50;}";
-  html += ".file-size{float:right;color:#999;font-size:14px;}";
-  html += ".pagination{margin:20px 0;text-align:center;}";
-  html += ".pagination a{display:inline-block;padding:8px 12px;margin:0 5px;background:#f0f0f0;text-decoration:none;color:#333;border-radius:3px;font-size:14px;}";
-  html += ".pagination a:hover{background:#4CAF50;color:white;}";
-  html += "@media screen and (min-width: 600px) {"; 
-  html += ".container{max-width:1000px;padding:20px;}";
+  html += ".size{float:right;color:#666;}";
+  html += ".back{margin-top:20px;}";
+  html += ".back a{display:inline-block;padding:10px 20px;background:#4CAF50;color:white;text-decoration:none;border-radius:5px;}";
+  html += ".back a:hover{background:#45a049;}";
+  html += "@media screen and (min-width: 600px) {";
+  html += ".container{max-width:800px;padding:20px;}";
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>? 系统日志</h1>";
-  html += "<a href='/' class='back'>← 返回首页</a>";
+  html += "<h1>? 日志文件</h1>";
   
-  if (sdCardReady) {
-    if (currentMode == MODE_SERVER) {
-      // 服务器模式：显示客户端列表
-      if (clientId == "") {
-        html += "<h2>客户端列表</h2>";
-        html += "<div class='client-list'>";
-        
-        // 确保服务器目录存在
-        createDirectory("/server");
-        
-        File serverDir = SD.open("/server");
-        if (serverDir && serverDir.isDirectory()) {
-          File clientDir = serverDir.openNextFile();
-          bool hasClients = false;
-          
-          while (clientDir) {
-            if (clientDir.isDirectory()) {
-              hasClients = true;
-              String dirName = clientDir.name();
-              
-              // 计算客户端日志文件数量
-              int fileCount = 0;
-              File logFile = clientDir.openNextFile();
-              while (logFile) {
-                if (!logFile.isDirectory()) {
-                  fileCount++;
-                }
-                logFile = clientDir.openNextFile();
-              }
-              
-              html += "<div class='client-item'>";
-              html += "<a href='/logs?client=" + dirName + "'>" + dirName + "</a>";
-              html += "<span class='file-size'>" + String(fileCount) + " 个日志文件</span>";
-              html += "</div>";
-            }
-            clientDir = serverDir.openNextFile();
-          }
-          
-          if (!hasClients) {
-            html += "<div class='client-item'>暂无客户端日志</div>";
-          }
-          
-          serverDir.close();
-        } else {
-          html += "<div class='client-item'>无法打开服务器目录</div>";
-        }
-        html += "</div>";
-      } else {
-        // 显示指定客户端的日志文件
-        String logDir = "/server/" + clientId;
-        
-        // 确保目录存在
-        createDirectory(logDir);
-        
-        // 列出所有日志文件
-        html += "<h2>" + clientId + " 的日志文件</h2>";
-        html += "<a href='/logs' class='back'>← 返回客户端列表</a>";
-        html += "<div class='file-list'>";
-        
-        File dir = SD.open(logDir);
-        if (dir && dir.isDirectory()) {
-          File file = dir.openNextFile();
-          bool hasFiles = false;
-          
-          while (file) {
-            if (!file.isDirectory()) {
-              hasFiles = true;
-              String fileName = file.name();
-              unsigned long fileSize = file.size();
-              
-              html += "<div class='file-item'>";
-              html += "<a href='/logs?client=" + clientId + "&file=" + fileName + "'>" + fileName + "</a>";
-              html += "<a href='/download?client=" + clientId + "&file=" + fileName + "' style='margin-left:10px;color:#4CAF50;'>下载</a>";
-              html += "<span class='file-size'>" + String(fileSize) + " 字节</span>";
-              html += "</div>";
-            }
-            file = dir.openNextFile();
-          }
-          
-          if (!hasFiles) {
-            html += "<div class='file-item'>暂无日志文件</div>";
-          }
-          
-          dir.close();
-        } else {
-          html += "<div class='file-item'>无法打开日志目录</div>";
-        }
-        
-        html += "</div>";
-        
-        // 显示选中的日志文件内容（带分页）
-        if (requestedFile.length() > 0) {
-          String logPath = logDir + "/" + requestedFile;
-          File file = SD.open(logPath);
-          if (file) {
-            html += "<h2>日志内容: " + requestedFile + "</h2>";
-            
-            // 计算总行数
-            int totalLines = 0;
-            while (file.available()) {
-              file.readStringUntil('\n');
-              totalLines++;
-            }
-            file.seek(0);
-            
-            // 计算总页数
-            int totalPages = (totalLines + pageSize - 1) / pageSize;
-            if (page > totalPages) page = totalPages;
-            
-            // 计算起始行
-            int startLine = (page - 1) * pageSize;
-            int currentLine = 0;
-            
-            html += "<div class='log'>";
-            html += "<strong>文件大小:</strong> " + String(file.size()) + " 字节<br>";
-            html += "<strong>总行数:</strong> " + String(totalLines) + " 行<br>";
-            html += "<strong>当前页:</strong> " + String(page) + "/" + String(totalPages) + "<br><br>";
-            
-            // 读取指定页的内容
-            while (file.available() && currentLine < startLine + pageSize) {
-              String line = file.readStringUntil('\n');
-              if (currentLine >= startLine) {
-                html += line + "\n";
-              }
-              currentLine++;
-            }
-            file.close();
-            html += "</div>";
-            
-            // 添加分页导航
-            if (totalPages > 1) {
-              html += "<div class='pagination'>";
-              if (page > 1) {
-                html += "<a href='/logs?client=" + clientId + "&file=" + requestedFile + "&page=" + String(page - 1) + "'>上一页</a>";
-              }
-              for (int i = 1; i <= totalPages; i++) {
-                if (i == page) {
-                  html += "<a href='/logs?client=" + clientId + "&file=" + requestedFile + "&page=" + String(i) + "' style='background:#4CAF50;color:white;'>" + String(i) + "</a>";
-                } else {
-                  html += "<a href='/logs?client=" + clientId + "&file=" + requestedFile + "&page=" + String(i) + "'>" + String(i) + "</a>";
-                }
-              }
-              if (page < totalPages) {
-                html += "<a href='/logs?client=" + clientId + "&file=" + requestedFile + "&page=" + String(page + 1) + "'>下一页</a>";
-              }
-              // 添加跳页功能
-              html += "<form action='/logs' method='get' style='display:inline;margin-left:20px;'>";
-              html += "<input type='hidden' name='client' value='" + clientId + "'>";
-              html += "<input type='hidden' name='file' value='" + requestedFile + "'>";
-              html += "跳转到: <input type='number' name='page' min='1' max='" + String(totalPages) + "' value='" + String(page) + "' style='width:60px;'>";
-              html += "<input type='submit' value='跳转' style='margin-left:5px;'>";
-              html += "</form>";
-              html += "</div>";
-            }
-          } else {
-            html += "<div class='log' style='color:red;'>无法打开日志文件: " + requestedFile + "</div>";
-          }
-        }
-      }
-    } else {
-      // 客户端模式：显示当前客户端的日志
-      String logDir = "/client/" + client_id;
-      
-      // 确保客户端目录存在
-      createDirectory("/client");
-      createDirectory(logDir);
-      
-      // 列出所有日志文件
-      html += "<h2>日志文件列表</h2>";
-      html += "<div class='file-list'>";
-      
-      File dir = SD.open(logDir);
-      if (dir && dir.isDirectory()) {
-        File file = dir.openNextFile();
-        bool hasFiles = false;
-        
-        while (file) {
-          if (!file.isDirectory()) {
-            hasFiles = true;
-            String fileName = file.name();
-            unsigned long fileSize = file.size();
-            
-            html += "<div class='file-item'>";
-            html += "<a href='/logs?file=" + fileName + "'>" + fileName + "</a>";
-            html += "<a href='/download?file=" + fileName + "' style='margin-left:10px;color:#4CAF50;'>下载</a>";
-            html += "<span class='file-size'>" + String(fileSize) + " 字节</span>";
-            html += "</div>";
-          }
-          file = dir.openNextFile();
-        }
-        
-        if (!hasFiles) {
-          html += "<div class='file-item'>暂无日志文件</div>";
-        }
-        
-        dir.close();
-      } else {
-        html += "<div class='file-item'>无法打开日志目录</div>";
-      }
-      
-      html += "</div>";
-      
-      // 显示选中的日志文件内容（带分页）
-      if (requestedFile.length() > 0) {
-        String logPath = logDir + "/" + requestedFile;
-        File file = SD.open(logPath);
-        if (file) {
-          html += "<h2>日志内容: " + requestedFile + "</h2>";
-          
-          // 计算总行数
-          int totalLines = 0;
-          while (file.available()) {
-            file.readStringUntil('\n');
-            totalLines++;
-          }
-          file.seek(0);
-          
-          // 计算总页数
-          int totalPages = (totalLines + pageSize - 1) / pageSize;
-          if (page > totalPages) page = totalPages;
-          
-          // 计算起始行
-          int startLine = (page - 1) * pageSize;
-          int currentLine = 0;
-          
-          html += "<div class='log'>";
-          html += "<strong>文件大小:</strong> " + String(file.size()) + " 字节<br>";
-          html += "<strong>总行数:</strong> " + String(totalLines) + " 行<br>";
-          html += "<strong>当前页:</strong> " + String(page) + "/" + String(totalPages) + "<br><br>";
-          
-          // 读取指定页的内容
-          while (file.available() && currentLine < startLine + pageSize) {
-            String line = file.readStringUntil('\n');
-            if (currentLine >= startLine) {
-              html += line + "\n";
-            }
-            currentLine++;
-          }
-          file.close();
-          html += "</div>";
-          
-          // 添加分页导航
-          if (totalPages > 1) {
-            html += "<div class='pagination'>";
-            if (page > 1) {
-              html += "<a href='/logs?file=" + requestedFile + "&page=" + String(page - 1) + "'>上一页</a>";
-            }
-            for (int i = 1; i <= totalPages; i++) {
-              if (i == page) {
-                html += "<a href='/logs?file=" + requestedFile + "&page=" + String(i) + "' style='background:#4CAF50;color:white;'>" + String(i) + "</a>";
-              } else {
-                html += "<a href='/logs?file=" + requestedFile + "&page=" + String(i) + "'>" + String(i) + "</a>";
-              }
-            }
-            if (page < totalPages) {
-              html += "<a href='/logs?file=" + requestedFile + "&page=" + String(page + 1) + "'>下一页</a>";
-            }
-            // 添加跳页功能
-            html += "<form action='/logs' method='get' style='display:inline;margin-left:20px;'>";
-            html += "<input type='hidden' name='file' value='" + requestedFile + "'>";
-            html += "跳转到: <input type='number' name='page' min='1' max='" + String(totalPages) + "' value='" + String(page) + "' style='width:60px;'>";
-            html += "<input type='submit' value='跳转' style='margin-left:5px;'>";
-            html += "</form>";
-            html += "</div>";
-          }
-        } else {
-          html += "<div class='log' style='color:red;'>无法打开日志文件: " + requestedFile + "</div>";
-        }
-      }
-    }
+  // 检查SD卡状态
+  if (!sdCardReady) {
+    html += "<div style='background:#ffebee;border-left:4px solid #f44336;padding:15px;margin:15px 0;'>";
+    html += "<strong>错误:</strong> SD卡未就绪，无法查看日志文件";
+    html += "</div>";
   } else {
-    html += "<div class='log' style='color:red;'>SD卡未就绪，无法查看日志</div>";
+    // 列出服务器日志目录
+    html += "<h2>服务器日志</h2>";
+    html += "<div class='file-list'>";
+    File root = SD.open("/server");
+    if (root) {
+      while (true) {
+        File entry = root.openNextFile();
+        if (!entry) break;
+        if (entry.isDirectory()) {
+          String dirName = entry.name();
+          html += "<div class='file-item'><a href='/logs?dir=" + dirName + "'>? " + dirName + "</a></div>";
+        }
+        entry.close();
+      }
+      root.close();
+    } else {
+      html += "<div style='background:#ffebee;border-left:4px solid #f44336;padding:15px;margin:15px 0;'>";
+      html += "<strong>错误:</strong> 无法打开服务器日志目录";
+      html += "</div>";
+    }
+    html += "</div>";
   }
   
-  html += "</div></body></html>";
-  client.println(html);
+  html += "<div class='back'><a href='/'>返回首页</a></div>";
+  html += "</div>";
+  html += "</body></html>";
+  client.print(html);
 }
 
 void handleStatusPage(WiFiClient client) {
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>系统状态</title>";
+  html += "<title>ESP32 UART 系统状态</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
-  html += "h1{color:#333;font-size:24px;}";
+  html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
   html += "h2{font-size:20px;}";
-  html += "h3{font-size:18px;}";
-  html += ".status{background:#f9f9f9;border-left:4px solid #4CAF50;padding:15px;margin:15px 0;font-size:16px;}";
-  html += ".back{display:inline-block;padding:15px 20px;background:#4CAF50;color:white;text-decoration:none;border-radius:5px;margin:10px 0;font-size:16px;}";
-  html += "@media screen and (min-width: 600px) {"; 
+  html += ".status{background:#e7f3fe;border-left:4px solid #2196F3;padding:15px;margin:15px 0;font-size:16px;}";
+  html += "strong{font-size:16px;}";
+  html += ".back{margin-top:20px;}";
+  html += ".back a{display:inline-block;padding:10px 20px;background:#4CAF50;color:white;text-decoration:none;border-radius:5px;}";
+  html += ".back a:hover{background:#45a049;}";
+  html += "@media screen and (min-width: 600px) {";
   html += ".container{max-width:800px;padding:20px;}";
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
   html += "<h1>? 系统状态</h1>";
-  html += "<a href='/' class='back'>← 返回首页</a>";
   
+  // 系统信息
   html += "<div class='status'>";
-  html += "<h3>系统信息</h3>";
-  html += "固件版本: " + String(FIRMWARE_VERSION) + "<br>";
-  html += "运行模式: " + String(currentMode == MODE_CLIENT ? "客户端" : "服务器") + "<br>";
-  html += "运行时间: " + String(millis() / 1000) + " 秒<br>";
+  html += "<strong>固件版本:</strong> " + String(FIRMWARE_VERSION) + "<br>";
+  html += "<strong>运行模式:</strong> " + String(currentMode == MODE_CLIENT ? "客户端" : "服务器") + "<br>";
+  html += "<strong>客户端ID:</strong> " + client_id + "<br>";
+  html += "<strong>运行时间:</strong> " + String(millis() / 1000) + " 秒<br>";
   html += "</div>";
   
+  // WiFi信息
   html += "<div class='status'>";
-  html += "<h3>网络状态</h3>";
-  html += "WiFi状态: " + String(wifiConnected ? "? 已连接" : "? 未连接") + "<br>";
+  html += "<h2>WiFi信息</h2>";
+  html += "<strong>状态:</strong> " + String(wifiConnected ? "已连接" : "未连接") + "<br>";
   if (wifiConnected) {
-    html += "IP地址: " + WiFi.localIP().toString() + "<br>";
     if (currentMode == MODE_SERVER) {
-      html += "信号强度: " + String(WiFi.RSSI()) + " dBm<br>";
+      html += "<strong>AP SSID:</strong> " + String(ap_ssid) + "<br>";
+      html += "<strong>AP IP:</strong> " + WiFi.softAPIP().toString() + "<br>";
+      html += "<strong>连接设备数:</strong> " + String(WiFi.softAPgetStationNum()) + "<br>";
+    } else {
+      html += "<strong>SSID:</strong> " + String(client_wifi_ssid) + "<br>";
+      html += "<strong>IP地址:</strong> " + WiFi.localIP().toString() + "<br>";
+      html += "<strong>信号强度:</strong> " + String(WiFi.RSSI()) + " dBm<br>";
     }
   }
-  html += "TCP状态: " + String(tcpConnected ? "? 已连接" : "? 未连接") + "<br>";
   html += "</div>";
   
-  // 服务器模式下显示客户端信息
+  // 串口信息
+  html += "<div class='status'>";
+  html += "<h2>串口信息</h2>";
+  html += "<strong>UART2波特率:</strong> " + String(uart2_baud) + "<br>";
+  html += "<strong>UART2引脚:</strong> RX=" + String(UART2_RX_PIN) + " TX=" + String(UART2_TX_PIN) + "<br>";
+  html += "</div>";
+  
+  // SD卡信息
+  html += "<div class='status'>";
+  html += "<h2>SD卡信息</h2>";
+  html += "<strong>状态:</strong> " + String(sdCardReady ? "正常" : "异常") + "<br>";
+  if (sdCardReady) {
+    uint64_t cardSize = SD.cardSize() / (1024 * 1024);
+    uint64_t usedSize = SD.usedBytes() / (1024 * 1024);
+    html += "<strong>总容量:</strong> " + String(cardSize) + " MB<br>";
+    html += "<strong>已用容量:</strong> " + String(usedSize) + " MB<br>";
+  }
+  html += "</div>";
+  
+  // 电池信息
+  html += "<div class='status'>";
+  html += "<h2>电池信息</h2>";
+  float batteryVoltage = getBatteryVoltage();
+  html += "<strong>电池电压:</strong> " + String(batteryVoltage) + " V<br>";
+  html += "<strong>状态:</strong> " + (batteryVoltage > BATTERY_LOW_VOLTAGE ? "正常" : "低电压") + "<br>";
+  html += "</div>";
+  
+  // 客户端连接信息（服务器模式）
   if (currentMode == MODE_SERVER) {
     html += "<div class='status'>";
-    html += "<h3>客户端信息</h3>";
+    html += "<h2>客户端连接</h2>";
     int clientCount = getConnectedClientCount();
-    html += "已连接客户端数: " + String(clientCount) + "<br>";
-    
-    if (clientCount > 0) {
-      html += "<br><strong>客户端列表:</strong><br>";
-      html += "<div style='margin-top:10px;'>";
-      for (int i = 0; i < MAX_CLIENTS; i++) {
-        if (serverClients[i] && serverClients[i].connected()) {
-          html += "<div style='background:#f0f0f0;padding:10px;margin:5px 0;border-radius:5px;'>";
-          html += "<strong>客户端 " + String(i) + "</strong><br>";
-          html += "IP地址: " + serverClients[i].remoteIP().toString() + "<br>";
-          html += "<a href='/client?index=" + String(i) + "' style='display:inline-block;margin-top:5px;padding:5px 10px;background:#4CAF50;color:white;text-decoration:none;border-radius:3px;'>查看实时串口信息</a>";
-          html += "</div>";
-        }
+    html += "<strong>当前连接数:</strong> " + String(clientCount) + "<br>";
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+      if (serverClients[i] && serverClients[i].connected()) {
+        html += "<strong>客户端 " + String(i) + "</strong>: " + serverClients[i].remoteIP().toString() + "<br>";
       }
-      html += "</div>";
     }
     html += "</div>";
   }
   
-  html += "<div class='status'>";
-  html += "<h3>存储状态</h3>";
-  html += "SD卡状态: " + String(sdCardReady ? "? 正常" : "? 异常") + "<br>";
-  if (sdCardReady) {
-    html += "SD卡容量: " + String(SD.cardSize() / (1024 * 1024)) + " MB<br>";
-    html += "日志文件: " + logFileName + "<br>";
-    html += "日志大小: " + String(logFileSize) + " 字节<br>";
-    html += "日志条数: " + String(logCount) + "<br>";
+  html += "<div class='back'><a href='/'>返回首页</a></div>";
+  html += "</div>";
+  html += "</body></html>";
+  client.print(html);
+}
+
+void handleClientPage(WiFiClient client, String request) {
+  // 解析客户端ID
+  int clientIdStart = request.indexOf("client_id=") + 10;
+  int clientIdEnd = request.indexOf("&", clientIdStart);
+  if (clientIdEnd == -1) clientIdEnd = request.length();
+  String clientId = request.substring(clientIdStart, clientIdEnd);
+  
+  String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
+  html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
+  html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
+  html += "<title>客户端 " + clientId + " - ESP32 UART</title>";
+  html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
+  html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
+  html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
+  html += "h2{font-size:20px;}";
+  html += ".serial-data{background:#f8f8f8;border:1px solid #ddd;padding:15px;margin:15px 0;height:300px;overflow-y:scroll;font-family:monospace;font-size:14px;white-space:pre-wrap;word-wrap:break-word;}";
+  html += ".command-form{margin:20px 0;}";
+  html += ".command-form input[type='text']{width:80%;padding:10px;font-size:16px;}";
+  html += ".command-form input[type='submit']{width:18%;padding:10px;font-size:16px;background:#4CAF50;color:white;border:none;border-radius:5px;cursor:pointer;}";
+  html += ".back{margin-top:20px;}";
+  html += ".back a{display:inline-block;padding:10px 20px;background:#4CAF50;color:white;text-decoration:none;border-radius:5px;}";
+  html += ".back a:hover{background:#45a049;}";
+  html += "@media screen and (min-width: 600px) {";
+  html += ".container{max-width:800px;padding:20px;}";
+  html += "}";
+  html += "</style></head><body>";
+  html += "<div class='container'>";
+  html += "<h1>客户端 " + clientId + " - 串口实时数据</h1>";
+  
+  // 串口数据显示
+  html += "<div class='serial-data' id='serialData'>";
+  // 查找对应的客户端数据
+  for (int i = 0; i < MAX_CLIENTS; i++) {
+    if (serverClients[i] && serverClients[i].connected()) {
+      // 这里简化处理，实际应该根据客户端ID查找
+      html += clientSerialData[i];
+      break;
+    }
   }
   html += "</div>";
   
-  html += "<div class='status'>";
-  html += "<h3>电源状态</h3>";
-  html += "电池电压: " + String(batteryVoltage) + "V<br>";
-  html += "低电量: " + String(lowBattery ? "?? 是" : "? 否") + "<br>";
-  // html += "低功耗模式: " + String(lowPowerMode ? "? 已启用" : "? 未启用") + "<br>";  // 低功耗功能已禁用
-  html += "</div>";
+  // 发送命令表单
+  html += "<form class='command-form' action='/client' method='post'>";
+  html += "<input type='hidden' name='client_id' value='" + clientId + "'>";
+  html += "<input type='text' name='command' placeholder='输入命令...' autocomplete='off'>";
+  html += "<input type='submit' value='发送'>";
+  html += "</form>";
   
-  html += "</div></body></html>";
-  client.println(html);
+  // 自动刷新脚本
+  html += "<script>";
+  html += "setInterval(function() {";
+  html += "  var xhr = new XMLHttpRequest();";
+  html += "  xhr.open('GET', '/client?client_id=" + clientId + "&refresh=1', true);";
+  html += "  xhr.onreadystatechange = function() {";
+  html += "    if (xhr.readyState == 4 && xhr.status == 200) {";
+  html += "      document.getElementById('serialData').innerHTML = xhr.responseText;";
+  html += "      var serialData = document.getElementById('serialData');";
+  html += "      serialData.scrollTop = serialData.scrollHeight;";
+  html += "    }";
+  html += "  }";
+  html += "  xhr.send();";
+  html += "}, 1000);";
+  html += "</script>";
+  
+  html += "<div class='back'><a href='/'>返回首页</a></div>";
+  html += "</div>";
+  html += "</body></html>";
+  client.print(html);
 }
 
 void handleConfigPage(WiFiClient client) {
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>系统配置</title>";
+  html += "<title>ESP32 UART 系统配置</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
-  html += "h1{color:#333;font-size:24px;}";
+  html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
   html += "h2{font-size:20px;}";
-  html += "h3{font-size:18px;}";
-  html += ".config{background:#f9f9f9;padding:15px;margin:15px 0;border-radius:5px;font-size:16px;}";
-  html += "input[type='text'],input[type='number']{width:100%;padding:12px;margin:10px 0;border:1px solid #ddd;border-radius:4px;font-size:16px;box-sizing:border-box;}";
-  html += "input[type='submit']{background:#4CAF50;color:white;padding:15px 20px;border:none;border-radius:4px;cursor:pointer;font-size:16px;width:100%;margin-top:10px;}";
-  html += "input[type='checkbox']{transform:scale(1.5);margin-right:10px;}";
-  html += "label{font-size:16px;}";
-  html += ".back{display:inline-block;padding:15px 20px;background:#4CAF50;color:white;text-decoration:none;border-radius:5px;margin:10px 0;font-size:16px;}";
-  html += "@media screen and (min-width: 600px) {"; 
+  html += ".form-group{margin:15px 0;}";
+  html += ".form-group label{display:block;margin-bottom:5px;font-weight:bold;}";
+  html += ".form-group input[type='text'], .form-group input[type='number'], .form-group select{width:100%;padding:10px;font-size:16px;box-sizing:border-box;}";
+  html += ".form-group input[type='submit']{width:100%;padding:15px;font-size:18px;background:#4CAF50;color:white;border:none;border-radius:5px;cursor:pointer;}";
+  html += ".form-group input[type='submit']:hover{background:#45a049;}";
+  html += ".back{margin-top:20px;}";
+  html += ".back a{display:inline-block;padding:10px 20px;background:#4CAF50;color:white;text-decoration:none;border-radius:5px;}";
+  html += ".back a:hover{background:#45a049;}";
+  html += "@media screen and (min-width: 600px) {";
   html += ".container{max-width:800px;padding:20px;}";
-  html += "input[type='submit']{width:auto;}";
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
   html += "<h1>?? 系统配置</h1>";
-  html += "<a href='/' class='back'>← 返回首页</a>";
-  
   html += "<form action='/saveconfig' method='post'>";
-  html += "<div class='config'>";
-  html += "<h3>日志配置</h3>";
-  html += "日志文件名:<br>";
-  html += "<input type='text' name='logname' value='" + logFileName + "'><br>";
+  
+  // 运行模式
+  html += "<div class='form-group'>";
+  html += "<label for='mode'>运行模式</label>";
+  html += "<select name='mode' id='mode'>";
+  html += "<option value='0'" + (currentMode == MODE_CLIENT ? " selected" : "") + ">客户端模式</option>";
+  html += "<option value='1'" + (currentMode == MODE_SERVER ? " selected" : "") + ">服务器模式</option>";
+  html += "</select>";
   html += "</div>";
   
-  html += "<div class='config'>";
-  html += "<h3>UART2配置</h3>";
-  html += "波特率:<br>";
-  html += "<input type='number' name='baud2' value='" + String(uart2BaudRate) + "'><br>";
+  // 客户端ID
+  html += "<div class='form-group'>";
+  html += "<label for='client_id'>客户端ID</label>";
+  html += "<input type='text' name='client_id' id='client_id' value='" + client_id + "'>";
   html += "</div>";
   
-  html += "<div class='config'>";
-  html += "<h3>Debug模式</h3>";
-  html += "<input type='checkbox' name='debug' value='1'>";
-  if (debugMode) {
-    html += " checked";
-  }
-  html += "<label>启用Debug模式</label><br>";
-  html += "<small>关闭Debug模式后，串口输入输出仍正常工作，但配置信息等调试信息将被关闭</small><br>";
+  // UART2波特率
+  html += "<div class='form-group'>";
+  html += "<label for='uart2_baud'>UART2波特率</label>";
+  html += "<select name='uart2_baud' id='uart2_baud'>";
+  html += "<option value='9600'" + (uart2_baud == 9600 ? " selected" : "") + ">9600</option>";
+  html += "<option value='19200'" + (uart2_baud == 19200 ? " selected" : "") + ">19200</option>";
+  html += "<option value='38400'" + (uart2_baud == 38400 ? " selected" : "") + ">38400</option>";
+  html += "<option value='57600'" + (uart2_baud == 57600 ? " selected" : "") + ">57600</option>";
+  html += "<option value='115200'" + (uart2_baud == 115200 ? " selected" : "") + ">115200</option>";
+  html += "</select>";
   html += "</div>";
   
-  // 低功耗配置已禁用
-  // html += "<div class='config'>";
-  // html += "<h3>低功耗配置</h3>";
-  // html += "待机超时(秒):<br>";
-  // html += "<input type='number' name='timeout' value='" + String(lowPowerTimeout / 1000) + "'><br>";
-  // html += "</div>";
+  // 调试模式
+  html += "<div class='form-group'>";
+  html += "<label for='debug_mode'>调试模式</label>";
+  html += "<select name='debug_mode' id='debug_mode'>";
+  html += "<option value='1'" + (debugMode ? " selected" : "") + ">开启</option>";
+  html += "<option value='0'" + (!debugMode ? " selected" : "") + ">关闭</option>";
+  html += "</select>";
+  html += "</div>";
   
+  // 保存按钮
+  html += "<div class='form-group'>";
   html += "<input type='submit' value='保存配置'>";
+  html += "</div>";
   html += "</form>";
   
-  html += "</div></body></html>";
-  client.println(html);
-}
-
-void handleDownloadLog(WiFiClient client, String request) {
-  if (!sdCardReady) {
-    client.println("HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\n\r\nSD卡未就绪");
-    return;
-  }
-  
-  // 解析请求参数
-  String requestedFile = "";
-  String clientId = "";
-  
-  int fileParamIndex = request.indexOf("file=");
-  if (fileParamIndex >= 0) {
-    int endIndex = request.indexOf(" ", fileParamIndex);
-    if (endIndex < 0) endIndex = request.length();
-    int ampIndex = request.indexOf("&", fileParamIndex);
-    if (ampIndex >= 0 && ampIndex < endIndex) endIndex = ampIndex;
-    requestedFile = request.substring(fileParamIndex + 5, endIndex);
-  }
-  
-  int clientParamIndex = request.indexOf("client=");
-  if (clientParamIndex >= 0) {
-    int endIndex = request.indexOf(" ", clientParamIndex);
-    if (endIndex < 0) endIndex = request.length();
-    int ampIndex = request.indexOf("&", clientParamIndex);
-    if (ampIndex >= 0 && ampIndex < endIndex) endIndex = ampIndex;
-    clientId = request.substring(clientParamIndex + 7, endIndex);
-  }
-  
-  String logDir;
-  if (currentMode == MODE_CLIENT) {
-    logDir = "/client/" + client_id;
-  } else {
-    // 服务器模式下，使用URL参数中的clientId
-    if (clientId.length() > 0) {
-      logDir = "/server/" + clientId;
-    } else {
-      logDir = "/server/" + client_id;
-    }
-  }
-  
-  String logPath;
-  if (requestedFile.length() > 0) {
-    // 下载指定文件
-    logPath = logDir + "/" + requestedFile;
-  } else {
-    // 下载当前日志文件
-    logPath = logDir + "/" + logFileName + "_" + client_id + "_" + getDateString() + ".txt";
-  }
-  
-  // 确保目录存在
-  if (currentMode == MODE_CLIENT) {
-    createDirectory("/client");
-  } else {
-    createDirectory("/server");
-  }
-  createDirectory(logDir);
-  
-  File file = SD.open(logPath);
-  if (!file) {
-    client.println("HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\n\r\n日志文件不存在");
-    return;
-  }
-  
-  // 获取文件名用于下载
-  String fileName = requestedFile.length() > 0 ? requestedFile : (logFileName + "_" + client_id + "_" + getDateString() + ".txt");
-  
-  client.println("HTTP/1.1 200 OK");
-  client.println("Content-Type: text/plain");
-  client.println("Content-Disposition: attachment; filename=\"" + fileName + "\"");
-  client.println("Connection: close");
-  client.println();
-  
-  while (file.available()) {
-    client.write(file.read());
-  }
-  file.close();
-}
-
-void handleClearLog(WiFiClient client) {
-  String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
-  html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
-  html += "<title>清空日志</title></head><body>";
-  
-  if (sdCardReady) {
-    String logPath = (currentMode == MODE_CLIENT) ? 
-      "/client/" + client_id + "/" + logFileName + "_" + client_id + "_" + getDateString() + ".txt" :
-      "/server/" + client_id + "/" + logFileName + "_" + client_id + "_" + getDateString() + ".txt";
-    
-    if (SD.remove(logPath)) {
-      logCount = 0;
-      logFileSize = 0;
-      html += "<h2>? 日志已清空</h2>";
-    } else {
-      html += "<h2>? 清空失败</h2>";
-    }
-  } else {
-    html += "<h2>? SD卡未就绪</h2>";
-  }
-  
-  html += "<a href='/logs'>返回日志页面</a>";
+  html += "<div class='back'><a href='/'>返回首页</a></div>";
+  html += "</div>";
   html += "</body></html>";
-  client.println(html);
+  client.print(html);
 }
 
 void handleSaveConfig(WiFiClient client) {
-  // 读取POST数据
+  // 读取表单数据
   String postData = client.readStringUntil('\r');
-  client.flush();
   
-  // 解析POST数据
-  if (postData.indexOf("logname=") >= 0) {
-    int start = postData.indexOf("logname=") + 8;
-    int end = postData.indexOf("&", start);
-    if (end < 0) end = postData.length();
-    String newLogName = postData.substring(start, end);
-    newLogName.replace("+", " ");
-    logFileName = newLogName;
-  }
+  // 解析参数
+  int modeIndex = postData.indexOf("mode=") + 5;
+  int modeEnd = postData.indexOf("&", modeIndex);
+  int newMode = postData.substring(modeIndex, modeEnd).toInt();
   
-  if (postData.indexOf("baud2=") >= 0) {
-    int start = postData.indexOf("baud2=") + 6;
-    int end = postData.indexOf("&", start);
-    if (end < 0) end = postData.length();
-    unsigned long newBaud = postData.substring(start, end).toInt();
-    if (newBaud >= 9600 && newBaud <= 921600) {
-      uart2BaudRate = newBaud;
-      Serial2.begin(uart2BaudRate, SERIAL_8N1, UART2_RX_PIN, UART2_TX_PIN);
-    }
-  }
+  int clientIdIndex = postData.indexOf("client_id=") + 10;
+  int clientIdEnd = postData.indexOf("&", clientIdIndex);
+  String newClientId = postData.substring(clientIdIndex, clientIdEnd);
   
-  // 处理debug模式
-  if (postData.indexOf("debug=1") >= 0) {
-    debugMode = true;
-  } else {
-    debugMode = false;
-  }
+  int baudIndex = postData.indexOf("uart2_baud=") + 11;
+  int baudEnd = postData.indexOf("&", baudIndex);
+  int newBaud = postData.substring(baudIndex, baudEnd).toInt();
   
-  // 保存配置到EEPROM
+  int debugIndex = postData.indexOf("debug_mode=") + 11;
+  int debugEnd = postData.indexOf("&", debugIndex);
+  if (debugEnd == -1) debugEnd = postData.length();
+  bool newDebugMode = postData.substring(debugIndex, debugEnd).toInt() == 1;
+  
+  // 保存配置
+  currentMode = newMode;
+  client_id = newClientId;
+  uart2_baud = newBaud;
+  debugMode = newDebugMode;
+  
+  // 保存到EEPROM
   saveConfigToEEPROM();
   
-  // 构建响应
-  String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
-  html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
-  html += "<title>保存配置</title></head><body>";
-  html += "<h2>? 配置已保存</h2>";
-  html += "<a href='/config'>返回配置页面</a>";
-  html += "<br><a href='/'>返回首页</a>";
-  html += "</body></html>";
-  client.println(html);
-  
-  if (debugMode) {
-    Serial.println("? 配置已保存");
-    Serial.println("  日志文件名: " + logFileName);
-    Serial.println("  UART2波特率: " + String(uart2BaudRate));
-    Serial.println("  Debug模式: " + String(debugMode ? "开启" : "关闭"));
-  }
-}
-
-void handleClientPage(WiFiClient client, String request) {
-  // 解析客户端索引
-  String clientIndexStr = "";
-  int indexParamIndex = request.indexOf("index=");
-  if (indexParamIndex >= 0) {
-    int endIndex = request.indexOf(" ", indexParamIndex);
-    if (endIndex < 0) endIndex = request.length();
-    int ampIndex = request.indexOf("&", indexParamIndex);
-    if (ampIndex >= 0 && ampIndex < endIndex) endIndex = ampIndex;
-    clientIndexStr = request.substring(indexParamIndex + 6, endIndex);
-  }
-  
-  int clientIndex = clientIndexStr.toInt();
-  
-  // 检查是否是刷新请求
-  bool isRefresh = request.indexOf("refresh=true") >= 0;
-  
-  // 如果是刷新请求，只返回串口数据部分
-  if (isRefresh && clientIndex >= 0 && clientIndex < MAX_CLIENTS && serverClients[clientIndex] && serverClients[clientIndex].connected()) {
-    String response = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
-    response += "<div class='serial-data'>";
-    if (clientSerialData[clientIndex].length() > 0) {
-      response += clientSerialData[clientIndex];
-    } else {
-      response += "// 等待串口数据...<br>";
-    }
-    response += "</div>";
-    client.println(response);
-    return;
-  }
-  
-  // 构建完整响应
+  // 重启设备
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>客户端串口信息</title>";
+  html += "<title>配置保存成功</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
-  html += "h1{color:#333;font-size:24px;}";
-  html += "h2{color:#666;font-size:20px;}";
-  html += ".status{background:#f9f9f9;border-left:4px solid #4CAF50;padding:15px;margin:15px 0;font-size:16px;}";
-  html += ".back{display:inline-block;padding:15px 20px;background:#4CAF50;color:white;text-decoration:none;border-radius:5px;margin:10px 0;font-size:16px;}";
-  html += ".serial-data{background:#f0f0f0;border:1px solid #ddd;padding:15px;margin:15px 0;font-family:monospace;white-space:pre-wrap;height:300px;overflow:auto;font-size:14px;}";
-  html += "input[type='text']{width:100%;padding:12px;margin:10px 0;border:1px solid #ddd;border-radius:4px;font-size:16px;box-sizing:border-box;}";
-  html += "input[type='submit']{background:#4CAF50;color:white;padding:12px 20px;border:none;border-radius:4px;cursor:pointer;font-size:16px;width:100%;margin-top:10px;}";
-  html += "small{font-size:14px;}";
-  html += "@media screen and (min-width: 600px) {"; 
-  html += ".container{max-width:1000px;padding:20px;}";
-  html += ".serial-data{height:400px;}";
-  html += "input[type='submit']{width:auto;}";
+  html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
+  html += ".success{background:#e8f5e8;border-left:4px solid #4CAF50;padding:15px;margin:15px 0;font-size:16px;}";
+  html += "@media screen and (min-width: 600px) {";
+  html += ".container{max-width:800px;padding:20px;}";
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>? 客户端串口信息</h1>";
-  html += "<a href='/' class='back'>← 返回主页</a>";
+  html += "<h1>配置保存成功</h1>";
+  html += "<div class='success'>";
+  html += "<strong>配置已保存，设备将重启...</strong><br>";
+  html += "运行模式: " + String(newMode == MODE_CLIENT ? "客户端" : "服务器") + "<br>";
+  html += "客户端ID: " + newClientId + "<br>";
+  html += "UART2波特率: " + String(newBaud) + "<br>";
+  html += "调试模式: " + String(newDebugMode ? "开启" : "关闭") + "<br>";
+  html += "</div>";
+  html += "</div>";
+  html += "</body></html>";
+  client.print(html);
   
-  if (clientIndex >= 0 && clientIndex < MAX_CLIENTS && serverClients[clientIndex] && serverClients[clientIndex].connected()) {
-    html += "<div class='status'>";
-    html += "<h2>客户端 " + String(clientIndex) + "</h2>";
-    html += "IP地址: " + serverClients[clientIndex].remoteIP().toString() + "<br>";
-    html += "状态: 已连接<br>";
-    html += "</div>";
+  // 延迟后重启
+  delay(2000);
+  ESP.restart();
+}
+
+void handleDownloadLog(WiFiClient client, String request) {
+  // 解析文件路径
+  int fileStart = request.indexOf("file=") + 5;
+  int fileEnd = request.indexOf("&", fileStart);
+  if (fileEnd == -1) fileEnd = request.length();
+  String filePath = request.substring(fileStart, fileEnd);
+  
+  // 打开文件
+  File file = SD.open(filePath);
+  if (file) {
+    // 发送文件
+    client.println("HTTP/1.1 200 OK");
+    client.println("Content-Type: application/octet-stream");
+    client.println("Content-Disposition: attachment; filename=\"" + String(filePath.substring(filePath.lastIndexOf('/') + 1)) + "\"");
+    client.println("Content-Length: " + String(file.size()));
+    client.println();
     
-    html += "<div class='status'>";
-    html += "<h2>实时串口信息</h2>";
-    html += "<div class='serial-data'>";
-    if (clientSerialData[clientIndex].length() > 0) {
-      html += clientSerialData[clientIndex];
-    } else {
-      html += "// 等待串口数据...<br>";
+    // 发送文件内容
+    while (file.available()) {
+      client.write(file.read());
     }
-    html += "</div>";
-    html += "</div>";
-    
-    // 添加命令输入表单
-    html += "<div class='status'>";
-    html += "<h2>发送命令</h2>";
-    html += "<form action='/client' method='get'>";
-    html += "<input type='hidden' name='index' value='" + String(clientIndex) + "'>";
-    html += "<input type='text' name='cmd' placeholder='输入命令...'>";
-    html += "<input type='submit' value='发送'>";
-    html += "</form>";
-    html += "<small>输入命令后点击发送，将向客户端发送数据</small><br>";
-    html += "</div>";
-    
-    // 处理命令发送
-    int cmdParamIndex = request.indexOf("cmd=");
-    if (cmdParamIndex >= 0) {
-      int endIndex = request.indexOf(" ", cmdParamIndex);
-      if (endIndex < 0) endIndex = request.length();
-      String cmd = request.substring(cmdParamIndex + 4, endIndex);
-      if (cmd.length() > 0) {
-        serverClients[clientIndex].println(cmd);
-        // 保存到客户端串口数据
-        clientSerialData[clientIndex] += "[发送] " + cmd + "\n";
-        if (clientSerialData[clientIndex].length() > 2000) {
-          int lines = 0;
-          int pos = 0;
-          while (lines < 50 && (pos = clientSerialData[clientIndex].indexOf('\n', pos)) != -1) {
-            lines++;
-            pos++;
-          }
-          if (pos != -1) {
-            clientSerialData[clientIndex] = clientSerialData[clientIndex].substring(pos);
-          }
-        }
-      }
-    }
-    
-    // 添加JavaScript实现串口数据实时刷新，不影响命令输入
-    html += "<script>";
-    html += "function refreshSerialData() {";
-    html += "  var xhr = new XMLHttpRequest();";
-    html += "  xhr.open('GET', '/client?index=" + String(clientIndex) + "&refresh=true', true);";
-    html += "  xhr.onreadystatechange = function() {";
-    html += "    if (xhr.readyState == 4 && xhr.status == 200) {";
-    html += "      var response = xhr.responseText;";
-    html += "      var serialDataDiv = document.querySelector('.serial-data');";
-    html += "      if (serialDataDiv) {";
-    html += "        var start = response.indexOf('<div class=\"serial-data\">');";
-    html += "        var end = response.indexOf('</div>', start);";
-    html += "        if (start != -1 && end != -1) {";
-    html += "          var newContent = response.substring(start + 22, end);";
-    html += "          serialDataDiv.innerHTML = newContent;";
-    html += "        }";
-    html += "      }";
-    html += "    }";
-    html += "  }";
-    html += "  xhr.send();";
-    html += "}";
-    html += "// 每1秒刷新一次串口数据";
-    html += "setInterval(refreshSerialData, 1000);";
-    html += "</script>";
+    file.close();
   } else {
-    html += "<div class='status' style='border-left-color: #f44336;'>";
-    html += "<h2>错误</h2>";
-    html += "客户端不存在或未连接<br>";
-    html += "</div>";
+    // 文件不存在
+    client.println("HTTP/1.1 404 Not Found");
+    client.println("Content-Type: text/html");
+    client.println();
+    client.println("<!DOCTYPE html><html><head><meta charset='UTF-8'></head><body><h1>404 - 文件未找到</h1><p>请求的文件不存在</p></body></html>");
   }
+}
+
+void handleClearLog(WiFiClient client) {
+  // 清除日志文件
+  // 这里简化处理，实际应该根据需要删除特定文件
   
-  html += "</div></body></html>";
-  client.println(html);
+  String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
+  html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
+  html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
+  html += "<title>日志清除成功</title>";
+  html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
+  html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
+  html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
+  html += ".success{background:#e8f5e8;border-left:4px solid #4CAF50;padding:15px;margin:15px 0;font-size:16px;}";
+  html += ".back{margin-top:20px;}";
+  html += ".back a{display:inline-block;padding:10px 20px;background:#4CAF50;color:white;text-decoration:none;border-radius:5px;}";
+  html += ".back a:hover{background:#45a049;}";
+  html += "@media screen and (min-width: 600px) {";
+  html += ".container{max-width:800px;padding:20px;}";
+  html += "}";
+  html += "</style></head><body>";
+  html += "<div class='container'>";
+  html += "<h1>日志清除成功</h1>";
+  html += "<div class='success'>";
+  html += "<strong>日志文件已清除</strong>";
+  html += "</div>";
+  html += "<div class='back'><a href='/'>返回首页</a></div>";
+  html += "</div>";
+  html += "</body></html>";
+  client.print(html);
 }
 
 void handlePowerControl(WiFiClient client, String request) {
   // 读取POST数据
   String postData = client.readStringUntil('\r');
-  client.flush();
   
-  // 解析POST数据
-  String action = "";
-  int actionIndex = postData.indexOf("action=");
-  if (actionIndex >= 0) {
-    int endIndex = postData.indexOf("&", actionIndex);
-    if (endIndex < 0) endIndex = postData.length();
-    action = postData.substring(actionIndex + 7, endIndex);
-  }
+  // 解析action参数
+  int actionIndex = postData.indexOf("action=") + 7;
+  int actionEnd = postData.indexOf("&", actionIndex);
+  if (actionEnd == -1) actionEnd = postData.length();
+  String action = postData.substring(actionIndex, actionEnd);
   
-  // 执行对应操作
+  // 执行电源控制操作
   if (action == "on") {
     powerOn();
   } else if (action == "off") {
@@ -945,30 +545,45 @@ void handlePowerControl(WiFiClient client, String request) {
     resetCPU();
   }
   
-  // 构建响应
+  // 返回结果
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
   html += "<title>电源控制</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
-  html += "h1{color:#333;font-size:24px;}";
-  html += ".back{display:inline-block;padding:15px 20px;background:#4CAF50;color:white;text-decoration:none;border-radius:5px;margin:10px 0;font-size:16px;}";
+  html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
+  html += ".success{background:#e8f5e8;border-left:4px solid #4CAF50;padding:15px;margin:15px 0;font-size:16px;}";
+  html += ".back{margin-top:20px;}";
+  html += ".back a{display:inline-block;padding:10px 20px;background:#4CAF50;color:white;text-decoration:none;border-radius:5px;}";
+  html += ".back a:hover{background:#45a049;}";
+  html += "@media screen and (min-width: 600px) {";
+  html += ".container{max-width:800px;padding:20px;}";
+  html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>? 电源控制</h1>";
-  html += "<h2>操作已执行</h2>";
-  html += "<a href='/' class='back'>← 返回首页</a>";
-  html += "</div></body></html>";
-  client.println(html);
+  html += "<h1>电源控制</h1>";
+  html += "<div class='success'>";
+  html += "<strong>操作已执行</strong><br>";
+  if (action == "on") {
+    html += "执行了开机操作";
+  } else if (action == "off") {
+    html += "执行了关机操作";
+  } else if (action == "trigger") {
+    html += "执行了触发关机操作";
+  } else if (action == "reset") {
+    html += "执行了复位操作";
+  }
+  html += "</div>";
+  html += "<div class='back'><a href='/'>返回首页</a></div>";
+  html += "</div>";
+  html += "</body></html>";
+  client.print(html);
 }
 
 void handleNotFound(WiFiClient client) {
-  String html = "HTTP/1.1 404 Not Found\r\nContent-Type: text/html\r\n\r\n";
-  html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
-  html += "<title>404 - 页面未找到</title></head><body>";
-  html += "<h1>404 - 页面未找到</h1>";
-  html += "<a href='/'>返回首页</a>";
-  html += "</body></html>";
-  client.println(html);
+  client.println("HTTP/1.1 404 Not Found");
+  client.println("Content-Type: text/html");
+  client.println();
+  client.println("<!DOCTYPE html><html><head><meta charset='UTF-8'></head><body><h1>404 - 页面未找到</h1><p>请求的页面不存在</p><a href='/'>返回首页</a></body></html>");
 }

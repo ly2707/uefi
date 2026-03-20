@@ -1,32 +1,32 @@
 // ==================== 智能配网 ====================
 void startConfigMode() {
-  Serial.println("\n→ 进入智能配网模式...");
+  Serial.println("\n进入智能配网模式...");
   
-  wm.resetSettings();  // 重置之前的设置
+  wm.resetSettings();  // 重置WiFi设置
   wm.setAPStaticIPConfig(IPAddress(192, 168, 4, 1), IPAddress(192, 168, 4, 1), IPAddress(255, 255, 255, 0));
   wm.setConfigPortalTimeout(300);  // 5分钟超时
   
   if (!wm.startConfigPortal(wifimanager_ssid, wifimanager_password)) {
-    Serial.println("配置超时，使用默认配置");
+    Serial.println("配网超时，使用默认配置");
   } else {
-    Serial.println("配置成功，重启系统...");
+    Serial.println("配网成功，重启设备...");
     ESP.restart();
   }
 }
 
 void configModeCallback(WiFiManager *myWiFiManager) {
-  Serial.println("进入智能配网模式");
+  Serial.println("进入配网模式");
   setLED(CRGB(255, 255, 0));  // 黄色LED
 }
 
 // ==================== 客户端模式 ====================
 void initClientMode() {
-  Serial.println("→ 初始化客户端模式...");
+  Serial.println("初始化客户端模式...");
   
-  // 检查配网模式触发引脚
+  // 检查配置模式触发引脚
   pinMode(CONFIG_MODE_PIN, INPUT_PULLUP);
   if (digitalRead(CONFIG_MODE_PIN) == LOW) {
-    Serial.println("检测到配网模式触发，启动智能配网...");
+    Serial.println("检测到配置模式触发，进入智能配网...");
     startConfigMode();
   }
   
@@ -40,16 +40,16 @@ void initClientMode() {
       Serial.print(".");
     }
     
-    // 检查超时
+    // 超时处理
     if (millis() - startTime > 15000) {
-      Serial.println("\n? WiFi连接超时，启动智能配网...");
+      Serial.println("\nWiFi连接超时，启动智能配网...");
       startConfigMode();
       return;
     }
   }
   
   wifiConnected = true;
-  Serial.println("\n? WiFi连接成功");
+  Serial.println("\nWiFi连接成功");
   Serial.println("  客户端IP: " + WiFi.localIP().toString());
   
   // 连接服务器
@@ -57,7 +57,7 @@ void initClientMode() {
 }
 
 void connectToServer() {
-  Serial.print("→ 连接服务器 (" + String(server_ip) + ":" + String(server_port) + ")...");
+  Serial.print("连接服务器 (" + String(server_ip) + ":" + String(server_port) + ")...");
   
   if (tcpClient.connect(server_ip, server_port)) {
     tcpConnected = true;
@@ -68,7 +68,7 @@ void connectToServer() {
     tcpClient.println(clientInfo);
     
     if (debugMode) {
-      Serial.println("  已发送客户端ID: " + client_id);
+      Serial.println("  客户端ID: " + client_id);
     }
   } else {
     tcpConnected = false;
@@ -79,21 +79,21 @@ void connectToServer() {
 void runClientMode() {
   // 检查WiFi连接
   if (!wifiConnected) {
-    Serial.println("? WiFi断开，尝试重连...");
+    Serial.println("WiFi断开，尝试重连...");
     WiFi.begin(client_wifi_ssid, client_wifi_password);
     
     unsigned long startTime = millis();
     while (WiFi.status() != WL_CONNECTED) {
       delay(500);
       if (millis() - startTime > 10000) {
-        Serial.println("? WiFi重连失败");
+        Serial.println("WiFi重连失败");
         break;
       }
     }
     
     if (WiFi.status() == WL_CONNECTED) {
       wifiConnected = true;
-      Serial.println("? WiFi重连成功");
+      Serial.println("WiFi重连成功");
     }
   }
   
@@ -102,13 +102,13 @@ void runClientMode() {
     connectToServer();
   }
   
-  // 处理TCP接收
+  // 处理TCP接收数据
   if (tcpConnected && tcpClient.available()) {
     String data = tcpClient.readStringUntil('\n');
     data.trim();
     
     if (data.length() > 0) {
-      // 收到服务器数据，发送到UART2
+      // 转发到UART2
       Serial2.println(data);
       
       // 记录日志
@@ -124,18 +124,18 @@ void runClientMode() {
   
   // 检查TCP连接状态
   if (tcpConnected && !tcpClient.connected()) {
-    Serial.println("? TCP连接已断开");
+    Serial.println("TCP连接断开");
     tcpClient.stop();
     tcpConnected = false;
   }
   
-  // 处理UART2数据，发送到服务器
+  // 处理UART2数据并发送到服务器
   if (tcpConnected && Serial2.available()) {
     String data = Serial2.readStringUntil('\n');
     data.trim();
     
     if (data.length() > 0) {
-      // 发送到服务器，使用格式：CLIENT_ID:xxx|TIMESTAMP:xxx|DATA:xxx
+      // 格式化数据：CLIENT_ID:xxx|TIMESTAMP:xxx|DATA:xxx
       String formattedData = "CLIENT_ID:" + client_id + "|TIMESTAMP:" + String(millis()) + "|DATA:" + data;
       tcpClient.println(formattedData);
       
@@ -153,31 +153,31 @@ void runClientMode() {
 
 // ==================== 服务器模式 ====================
 void initServerMode() {
-  Serial.println("→ 初始化服务器模式...");
+  Serial.println("初始化服务器模式...");
   
-  // 启动WiFi AP
+  // 配置WiFi AP
   WiFi.mode(WIFI_AP);
-  IPAddress localIP(192, 168, 1, 1);  // 服务器默认IP
+  IPAddress localIP(192, 168, 1, 1);  // 固定服务器IP
   IPAddress gateway(192, 168, 1, 1);
   IPAddress subnet(255, 255, 255, 0);
   WiFi.softAPConfig(localIP, gateway, subnet);
   
   if (WiFi.softAP(ap_ssid, ap_password)) {
     wifiConnected = true;
-    Serial.println("? WiFi AP启动成功");
+    Serial.println("WiFi AP启动成功");
     Serial.println("  AP SSID: " + String(ap_ssid));
     Serial.println("  AP IP: " + WiFi.softAPIP().toString());
   } else {
     wifiConnected = false;
-    Serial.println("? WiFi AP启动失败");
+    Serial.println("WiFi AP启动失败");
   }
   
   // 启动TCP服务器
   tcpServer.begin();
-  Serial.println("? TCP服务器已启动");
+  Serial.println("TCP服务器启动成功");
   Serial.println("  监听端口: " + String(server_listen_port));
   
-  // 清空客户端列表
+  // 初始化客户端数组
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (serverClients[i]) {
       serverClients[i].stop();
@@ -186,10 +186,10 @@ void initServerMode() {
 }
 
 void runServerMode() {
-  // 检查新客户端连接
+  // 处理新客户端连接
   WiFiClient newClient = tcpServer.available();
   if (newClient) {
-    // 寻找空闲客户端槽位
+    // 寻找空闲客户端槽
     int freeSlot = -1;
     for (int i = 0; i < MAX_CLIENTS; i++) {
       if (!serverClients[i] || !serverClients[i].connected()) {
@@ -202,20 +202,20 @@ void runServerMode() {
       serverClients[freeSlot] = newClient;
       Serial.println("[客户端 " + String(freeSlot) + "] 已连接: " + newClient.remoteIP().toString());
       
-      // 初始化客户端串口数据缓冲区
-      clientSerialData[freeSlot] = "// 客户端已连接\n";
+      // 初始化客户端串口数据
+      clientSerialData[freeSlot] = "// 串口数据记录\n";
       
       // 发送欢迎消息
-      serverClients[freeSlot].println("欢迎连接到ESP32 UART服务器！");
+      serverClients[freeSlot].println("欢迎连接ESP32 UART服务器");
     } else {
       // 客户端已满
-      Serial.println("? 客户端连接数已达上限");
-      newClient.println("服务器繁忙，请稍后再试");
+      Serial.println("客户端连接数达到上限");
+      newClient.println("服务器客户端已满");
       newClient.stop();
     }
   }
   
-  // 处理已连接的客户端
+  // 处理已连接客户端
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (serverClients[i] && serverClients[i].connected()) {
       // 处理客户端发送的数据
@@ -231,13 +231,13 @@ void runServerMode() {
           int dataIndex = data.indexOf("|DATA:");
           String actualData = (dataIndex >= 0) ? data.substring(dataIndex + 6) : data;
           
-          // 发送到UART2
+          // 转发到UART2
           Serial2.println(actualData);
           
-          // 记录到客户端串口数据缓冲区
-          clientSerialData[i] += "[接收] " + actualData + "\n";
+          // 更新客户端串口数据记录
+          clientSerialData[i] += "[客户端] " + actualData + "\n";
           if (clientSerialData[i].length() > 2000) {
-            // 保留最后50行
+            // 保留最新50行
             int lines = 0;
             int pos = 0;
             while (lines < 50 && (pos = clientSerialData[i].indexOf('\n', pos)) != -1) {
@@ -260,7 +260,7 @@ void runServerMode() {
         }
       }
       
-      // 处理UART2数据，发送到客户端
+      // 处理UART2数据并发送给客户端
       if (Serial2.available()) {
         String data = Serial2.readStringUntil('\n');
         data.trim();
@@ -268,10 +268,10 @@ void runServerMode() {
         if (data.length() > 0) {
           serverClients[i].println(data);
           
-          // 记录到客户端串口数据缓冲区
+          // 更新客户端串口数据记录
           clientSerialData[i] += "[UART2] " + data + "\n";
           if (clientSerialData[i].length() > 2000) {
-            // 保留最后50行
+            // 保留最新50行
             int lines = 0;
             int pos = 0;
             while (lines < 50 && (pos = clientSerialData[i].indexOf('\n', pos)) != -1) {
@@ -295,15 +295,15 @@ void runServerMode() {
         }
       }
     } else if (serverClients[i]) {
-      // 客户端已断开
-      Serial.println("[客户端 " + String(i) + "] 已断开连接");
+      // 客户端断开连接
+      Serial.println("[客户端 " + String(i) + "] 已断开");
       serverClients[i].stop();
     }
   }
 }
 
 String parseClientId(String data) {
-  // 从数据中提取客户端ID
+  // 从数据中解析客户端ID
   int idStart = data.indexOf("CLIENT_ID:");
   if (idStart >= 0) {
     int idEnd = data.indexOf("|", idStart);
