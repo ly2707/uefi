@@ -233,9 +233,8 @@ void handleStatusPage(WiFiClient client) {
   // 电池信息
   html += "<div class='status'>";
   html += "<h2>电池信息</h2>";
-  float batteryVoltage = getBatteryVoltage();
   html += "<strong>电池电压:</strong> " + String(batteryVoltage) + " V<br>";
-  html += "<strong>状态:</strong> " + (batteryVoltage > BATTERY_LOW_VOLTAGE ? "正常" : "低电压") + "<br>";
+  html += "<strong>状态:</strong> " + String(batteryVoltage > BATTERY_LOW_VOLTAGE ? "正常" : "低电压") + "<br>";
   html += "</div>";
   
   // 客户端连接信息（服务器模式）
@@ -357,8 +356,8 @@ void handleConfigPage(WiFiClient client) {
   html += "<div class='form-group'>";
   html += "<label for='mode'>运行模式</label>";
   html += "<select name='mode' id='mode'>";
-  html += "<option value='0'" + (currentMode == MODE_CLIENT ? " selected" : "") + ">客户端模式</option>";
-  html += "<option value='1'" + (currentMode == MODE_SERVER ? " selected" : "") + ">服务器模式</option>";
+  html += String("<option value='0'") + (currentMode == MODE_CLIENT ? " selected" : "") + ">客户端模式</option>";
+  html += String("<option value='1'") + (currentMode == MODE_SERVER ? " selected" : "") + ">服务器模式</option>";
   html += "</select>";
   html += "</div>";
   
@@ -372,11 +371,11 @@ void handleConfigPage(WiFiClient client) {
   html += "<div class='form-group'>";
   html += "<label for='uart2_baud'>UART2波特率</label>";
   html += "<select name='uart2_baud' id='uart2_baud'>";
-  html += "<option value='9600'" + (uart2BaudRate == 9600 ? " selected" : "") + ">9600</option>";
-  html += "<option value='19200'" + (uart2BaudRate == 19200 ? " selected" : "") + ">19200</option>";
-  html += "<option value='38400'" + (uart2BaudRate == 38400 ? " selected" : "") + ">38400</option>";
-  html += "<option value='57600'" + (uart2BaudRate == 57600 ? " selected" : "") + ">57600</option>";
-  html += "<option value='115200'" + (uart2BaudRate == 115200 ? " selected" : "") + ">115200</option>";
+  html += String("<option value='9600'") + (uart2BaudRate == 9600 ? " selected" : "") + ">9600</option>";
+  html += String("<option value='19200'") + (uart2BaudRate == 19200 ? " selected" : "") + ">19200</option>";
+  html += String("<option value='38400'") + (uart2BaudRate == 38400 ? " selected" : "") + ">38400</option>";
+  html += String("<option value='57600'") + (uart2BaudRate == 57600 ? " selected" : "") + ">57600</option>";
+  html += String("<option value='115200'") + (uart2BaudRate == 115200 ? " selected" : "") + ">115200</option>";
   html += "</select>";
   html += "</div>";
   
@@ -384,8 +383,8 @@ void handleConfigPage(WiFiClient client) {
   html += "<div class='form-group'>";
   html += "<label for='debug_mode'>调试模式</label>";
   html += "<select name='debug_mode' id='debug_mode'>";
-  html += "<option value='1'" + (debugMode ? " selected" : "") + ">开启</option>";
-  html += "<option value='0'" + (!debugMode ? " selected" : "") + ">关闭</option>";
+  html += String("<option value='1'") + (debugMode ? " selected" : "") + ">开启</option>";
+  html += String("<option value='0'") + (!debugMode ? " selected" : "") + ">关闭</option>";
   html += "</select>";
   html += "</div>";
   
