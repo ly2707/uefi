@@ -214,7 +214,7 @@ void handleStatusPage(WiFiClient client) {
   // 串口信息
   html += "<div class='status'>";
   html += "<h2>串口信息</h2>";
-  html += "<strong>UART2波特率:</strong> " + String(uart2_baud) + "<br>";
+  html += "<strong>UART2波特率:</strong> " + String(uart2BaudRate) + "<br>";
   html += "<strong>UART2引脚:</strong> RX=" + String(UART2_RX_PIN) + " TX=" + String(UART2_TX_PIN) + "<br>";
   html += "</div>";
   
@@ -372,11 +372,11 @@ void handleConfigPage(WiFiClient client) {
   html += "<div class='form-group'>";
   html += "<label for='uart2_baud'>UART2波特率</label>";
   html += "<select name='uart2_baud' id='uart2_baud'>";
-  html += "<option value='9600'" + (uart2_baud == 9600 ? " selected" : "") + ">9600</option>";
-  html += "<option value='19200'" + (uart2_baud == 19200 ? " selected" : "") + ">19200</option>";
-  html += "<option value='38400'" + (uart2_baud == 38400 ? " selected" : "") + ">38400</option>";
-  html += "<option value='57600'" + (uart2_baud == 57600 ? " selected" : "") + ">57600</option>";
-  html += "<option value='115200'" + (uart2_baud == 115200 ? " selected" : "") + ">115200</option>";
+  html += "<option value='9600'" + (uart2BaudRate == 9600 ? " selected" : "") + ">9600</option>";
+  html += "<option value='19200'" + (uart2BaudRate == 19200 ? " selected" : "") + ">19200</option>";
+  html += "<option value='38400'" + (uart2BaudRate == 38400 ? " selected" : "") + ">38400</option>";
+  html += "<option value='57600'" + (uart2BaudRate == 57600 ? " selected" : "") + ">57600</option>";
+  html += "<option value='115200'" + (uart2BaudRate == 115200 ? " selected" : "") + ">115200</option>";
   html += "</select>";
   html += "</div>";
   
@@ -426,7 +426,7 @@ void handleSaveConfig(WiFiClient client) {
   // 保存配置
   currentMode = newMode;
   client_id = newClientId;
-  uart2_baud = newBaud;
+  uart2BaudRate = newBaud;
   debugMode = newDebugMode;
   
   // 保存到EEPROM
