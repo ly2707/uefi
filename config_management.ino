@@ -1,6 +1,6 @@
-// ==================== ÅäÖÃ¹ÜÀí ====================
+ï»¿// ==================== é…ç½®ç®¡ç† ====================
 void loadConfigFromEEPROM() {
-  // ¼ÓÔØÄ£Ê½
+  // åŠ è½½æ¨¡å¼
   int savedMode = EEPROM.read(EEPROM_MODE_ADDR);
   if (savedMode == MODE_CLIENT || savedMode == MODE_SERVER) {
     currentMode = savedMode;
@@ -9,28 +9,28 @@ void loadConfigFromEEPROM() {
     saveModeToEEPROM();
   }
   
-  // ¼ÓÔØUART2²¨ÌØÂÊ
+  // åŠ è½½UART2æ³¢ç‰¹ç‡
   EEPROM.get(EEPROM_UART2_BAUD_ADDR, uart2BaudRate);
   if (uart2BaudRate < 9600 || uart2BaudRate > 921600) {
     uart2BaudRate = DEFAULT_UART2_BAUD;
   }
   
-  // ¼ÓÔØµÍ¹¦ºÄ³¬Ê±£¨ÒÑ½ûÓÃ£©
+  // åŠ è½½ä½åŠŸè€—è¶…æ—¶ï¼ˆå·²ç¦ç”¨ï¼‰
   // EEPROM.get(EEPROM_LOWPOWER_TIMEOUT, lowPowerTimeout);
   // if (lowPowerTimeout < 10000 || lowPowerTimeout > 300000) {
   //   lowPowerTimeout = DEFAULT_LOWPOWER_TIMEOUT;
   // }
   
-  // ¼ÓÔØ¿Í»§¶ËID£¨µ«»á±»»ùÓÚĞ¾Æ¬IDµÄID¸²¸Ç£©
+  // åŠ è½½å®¢æˆ·ç«¯IDï¼ˆä½†ä¼šè¢«åŸºäºèŠ¯ç‰‡IDçš„IDè¦†ç›–ï¼‰
   char idBuffer[32];
-  memset(idBuffer, 0, sizeof(idBuffer));  // Çå¿Õ»º³åÇø
+  memset(idBuffer, 0, sizeof(idBuffer));  // æ¸…ç©ºç¼“å†²åŒº
   for (int i = 0; i < 31; i++) {
     idBuffer[i] = EEPROM.read(EEPROM_CLIENT_ID_ADDR + i);
-    if (idBuffer[i] == 0 || idBuffer[i] == 255) break;  // Óöµ½½áÊø·û»òÎ´Ğ´ÈëµÄEEPROM(0xFF)Í£Ö¹
+    if (idBuffer[i] == 0 || idBuffer[i] == 255) break;  // é‡åˆ°ç»“æŸç¬¦æˆ–æœªå†™å…¥çš„EEPROM(0xFF)åœæ­¢
   }
-  // ×¢Òâ£º¿Í»§¶ËID½«ÔÚsetupº¯ÊıÖĞ±»»ùÓÚĞ¾Æ¬IDµÄÎ¨Ò»ID¸²¸Ç
+  // æ³¨æ„ï¼šå®¢æˆ·ç«¯IDå°†åœ¨setupå‡½æ•°ä¸­è¢«åŸºäºèŠ¯ç‰‡IDçš„å”¯ä¸€IDè¦†ç›–
   
-  Serial.println("ÅäÖÃÒÑ´ÓEEPROM¼ÓÔØ");
+  Serial.println("é…ç½®å·²ä»EEPROMåŠ è½½");
 }
 
 void saveModeToEEPROM() {
@@ -39,31 +39,31 @@ void saveModeToEEPROM() {
 }
 
 void saveConfigToEEPROM() {
-  // ±£´æUART2²¨ÌØÂÊ
+  // ä¿å­˜UART2æ³¢ç‰¹ç‡
   EEPROM.put(EEPROM_UART2_BAUD_ADDR, uart2BaudRate);
   
-  // EEPROM.put(EEPROM_LOWPOWER_TIMEOUT, lowPowerTimeout);  // µÍ¹¦ºÄ³¬Ê±ÒÑ½ûÓÃ
+  // EEPROM.put(EEPROM_LOWPOWER_TIMEOUT, lowPowerTimeout);  // ä½åŠŸè€—è¶…æ—¶å·²ç¦ç”¨
   
-  // ±£´æ¿Í»§¶ËID
+  // ä¿å­˜å®¢æˆ·ç«¯ID
   for (int i = 0; i < client_id.length() && i < 32; i++) {
     EEPROM.write(EEPROM_CLIENT_ID_ADDR + i, client_id[i]);
   }
   EEPROM.write(EEPROM_CLIENT_ID_ADDR + client_id.length(), 0);
   
   EEPROM.commit();
-  Serial.println("ÅäÖÃÒÑ±£´æµ½EEPROM");
+  Serial.println("é…ç½®å·²ä¿å­˜åˆ°EEPROM");
 }
 
-// ==================== Ä£Ê½ÇĞ»» ====================
+// ==================== æ¨¡å¼åˆ‡æ¢ ====================
 void switchMode() {
   currentMode = (currentMode == MODE_CLIENT) ? MODE_SERVER : MODE_CLIENT;
   saveModeToEEPROM();
   
-  Serial.println("\n? Ä£Ê½ÇĞ»»£¡");
-  Serial.println("ĞÂÄ£Ê½: " + String(currentMode == MODE_CLIENT ? "¿Í»§¶Ë" : "·şÎñÆ÷"));
-  Serial.println("ÏµÍ³½«ÖØÆô...");
+  Serial.println("\n? æ¨¡å¼åˆ‡æ¢ï¼");
+  Serial.println("æ–°æ¨¡å¼: " + String(currentMode == MODE_CLIENT ? "å®¢æˆ·ç«¯" : "æœåŠ¡å™¨"));
+  Serial.println("ç³»ç»Ÿå°†é‡å¯...");
   
-  // LEDÉÁË¸ÌáÊ¾
+  // LEDé—ªçƒæç¤º
   for (int i = 0; i < 5; i++) {
     setLED(CRGB(255, 255, 255));
     delay(100);
@@ -78,14 +78,14 @@ void switchMode() {
 void resetToDefault() {
   currentMode = MODE_CLIENT;
   uart2BaudRate = DEFAULT_UART2_BAUD;
-  // lowPowerTimeout = DEFAULT_LOWPOWER_TIMEOUT;  // µÍ¹¦ºÄ³¬Ê±ÒÑ½ûÓÃ
+  // lowPowerTimeout = DEFAULT_LOWPOWER_TIMEOUT;  // ä½åŠŸè€—è¶…æ—¶å·²ç¦ç”¨
   saveModeToEEPROM();
   saveConfigToEEPROM();
   
-  Serial.println("\n? »Ö¸´Ä¬ÈÏÉèÖÃ£¡");
-  Serial.println("ÏµÍ³½«ÖØÆô...");
+  Serial.println("\n? æ¢å¤é»˜è®¤è®¾ç½®ï¼");
+  Serial.println("ç³»ç»Ÿå°†é‡å¯...");
   
-  // LEDÉÁË¸ÌáÊ¾
+  // LEDé—ªçƒæç¤º
   for (int i = 0; i < 10; i++) {
     setLED(CRGB(255, 0, 0));
     delay(100);
@@ -97,7 +97,7 @@ void resetToDefault() {
   ESP.restart();
 }
 
-// ==================== °´¼ü´¦Àí ====================
+// ==================== æŒ‰é”®å¤„ç† ====================
 void handleButton() {
   int buttonState = digitalRead(BUTTON_PIN);
   
@@ -111,10 +111,10 @@ void handleButton() {
       unsigned long pressDuration = millis() - buttonPressTime;
       
       if (pressDuration >= LONG_PRESS) {
-        Serial.println("¼ì²âµ½³¤°´£¨" + String(pressDuration) + "ms£©- »Ö¸´Ä¬ÈÏ");
+        Serial.println("æ£€æµ‹åˆ°é•¿æŒ‰ï¼ˆ" + String(pressDuration) + "msï¼‰- æ¢å¤é»˜è®¤");
         resetToDefault();
       } else if (pressDuration >= 50) {
-        Serial.println("¼ì²âµ½¶Ì°´£¨" + String(pressDuration) + "ms£©- ÇĞ»»Ä£Ê½");
+        Serial.println("æ£€æµ‹åˆ°çŸ­æŒ‰ï¼ˆ" + String(pressDuration) + "msï¼‰- åˆ‡æ¢æ¨¡å¼");
         switchMode();
       }
       

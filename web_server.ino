@@ -1,11 +1,11 @@
-// ==================== Web·şÎñÆ÷ºÍÒ³Ãæ´¦Àí ====================
+ï»¿// ==================== WebæœåŠ¡å™¨å’Œé¡µé¢å¤„ç† ====================
 void initWebServer() {
   if (webServerEnabled && (wifiConnected || currentMode == MODE_SERVER)) {
     webServer.begin();
-    Serial.println("? Web·şÎñÆ÷Æô¶¯³É¹¦");
-    Serial.println("  ·ÃÎÊµØÖ·: http://" + WiFi.localIP().toString());
-    Serial.println("  ÈÕÖ¾²é¿´: http://" + WiFi.localIP().toString() + "/logs");
-    Serial.println("  ÏµÍ³×´Ì¬: http://" + WiFi.localIP().toString() + "/status");
+    Serial.println("? WebæœåŠ¡å™¨å¯åŠ¨æˆåŠŸ");
+    Serial.println("  è®¿é—®åœ°å€: http://" + WiFi.localIP().toString());
+    Serial.println("  æ—¥å¿—æŸ¥çœ‹: http://" + WiFi.localIP().toString() + "/logs");
+    Serial.println("  ç³»ç»ŸçŠ¶æ€: http://" + WiFi.localIP().toString() + "/status");
   }
 }
 
@@ -14,11 +14,11 @@ void handleWebServer() {
   
   WiFiClient client = webServer.available();
   if (client) {
-    // ¶ÁÈ¡Web¿Í»§¶ËÇëÇó
+    // è¯»å–Webå®¢æˆ·ç«¯è¯·æ±‚
     String request = client.readStringUntil('\r');
     client.flush();
     
-    // Â·ÓÉ´¦Àí
+    // è·¯ç”±å¤„ç†
     if (request.indexOf("GET / ") >= 0) {
       handleRootPage(client);
     } else if (request.indexOf("GET /logs") >= 0) {
@@ -50,7 +50,7 @@ void handleRootPage(WiFiClient client) {
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>ESP32 UART ·şÎñÆ÷</title>";
+  html += "<title>ESP32 UART æœåŠ¡å™¨</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
   html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
@@ -67,38 +67,38 @@ void handleRootPage(WiFiClient client) {
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>? ESP32 UART ·şÎñÆ÷</h1>";
+  html += "<h1>? ESP32 UART æœåŠ¡å™¨</h1>";
   html += "<div class='info'>";
-  html += "<strong>¹Ì¼ş°æ±¾:</strong> " + String(FIRMWARE_VERSION) + "<br>";
-  html += "<strong>ÔËĞĞÄ£Ê½:</strong> " + String(currentMode == MODE_CLIENT ? "¿Í»§¶Ë" : "·şÎñÆ÷") + "<br>";
-  html += "<strong>WiFi×´Ì¬:</strong> " + String(wifiConnected ? "ÒÑÁ¬½Ó" : "Î´Á¬½Ó") + "<br>";
-  html += "<strong>SD¿¨×´Ì¬:</strong> " + String(sdCardReady ? "Õı³£" : "Òì³£") + "<br>";
-  html += "<strong>UART1?UART2Í¸´«:</strong> ÒÑÆôÓÃ<br>";  // Í¸´«¹¦ÄÜ
+  html += "<strong>å›ºä»¶ç‰ˆæœ¬:</strong> " + String(FIRMWARE_VERSION) + "<br>";
+  html += "<strong>è¿è¡Œæ¨¡å¼:</strong> " + String(currentMode == MODE_CLIENT ? "å®¢æˆ·ç«¯" : "æœåŠ¡å™¨") + "<br>";
+  html += "<strong>WiFiçŠ¶æ€:</strong> " + String(wifiConnected ? "å·²è¿æ¥" : "æœªè¿æ¥") + "<br>";
+  html += "<strong>SDå¡çŠ¶æ€:</strong> " + String(sdCardReady ? "æ­£å¸¸" : "å¼‚å¸¸") + "<br>";
+  html += "<strong>UART1?UART2é€ä¼ :</strong> å·²å¯ç”¨<br>";  // é€ä¼ åŠŸèƒ½
   html += "</div>";
   html += "<div class='menu'>";
-  html += "<a href='/logs'>? ²é¿´ÈÕÖ¾</a>";
-  html += "<a href='/status'>? ÏµÍ³×´Ì¬</a>";
-  html += "<a href='/config'>?? ÏµÍ³ÅäÖÃ</a>";
+  html += "<a href='/logs'>? æŸ¥çœ‹æ—¥å¿—</a>";
+  html += "<a href='/status'>? ç³»ç»ŸçŠ¶æ€</a>";
+  html += "<a href='/config'>?? ç³»ç»Ÿé…ç½®</a>";
   html += "</div>";
   
-  // µçÔ´¿ØÖÆ
+  // ç”µæºæ§åˆ¶
   html += "<div class='info'>";
-  html += "<h3>? µçÔ´¿ØÖÆ</h3>";
+  html += "<h3>? ç”µæºæ§åˆ¶</h3>";
   html += "<form action='/power' method='post'>";
   html += "<input type='hidden' name='action' value='on'>";
-  html += "<input type='submit' value='¿ª»ú' style='width:30%;margin:5px;'>";
+  html += "<input type='submit' value='å¼€æœº' style='width:30%;margin:5px;'>";
   html += "</form>";
   html += "<form action='/power' method='post'>";
   html += "<input type='hidden' name='action' value='off'>";
-  html += "<input type='submit' value='¹Ø»ú' style='width:30%;margin:5px;'>";
+  html += "<input type='submit' value='å…³æœº' style='width:30%;margin:5px;'>";
   html += "</form>";
   html += "<form action='/power' method='post'>";
   html += "<input type='hidden' name='action' value='trigger'>";
-  html += "<input type='submit' value='´¥·¢¹Ø»ú' style='width:30%;margin:5px;'>";
+  html += "<input type='submit' value='è§¦å‘å…³æœº' style='width:30%;margin:5px;'>";
   html += "</form>";
   html += "<form action='/power' method='post'>";
   html += "<input type='hidden' name='action' value='reset'>";
-  html += "<input type='submit' value='¸´Î»' style='width:30%;margin:5px;'>";
+  html += "<input type='submit' value='å¤ä½' style='width:30%;margin:5px;'>";
   html += "</form>";
   html += "</div>";
   html += "</div>";
@@ -110,7 +110,7 @@ void handleLogsPage(WiFiClient client, String request) {
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>ESP32 UART ÈÕÖ¾</title>";
+  html += "<title>ESP32 UART æ—¥å¿—</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
   html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
@@ -128,16 +128,16 @@ void handleLogsPage(WiFiClient client, String request) {
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>? ÈÕÖ¾ÎÄ¼ş</h1>";
+  html += "<h1>? æ—¥å¿—æ–‡ä»¶</h1>";
   
-  // ¼ì²éSD¿¨×´Ì¬
+  // æ£€æŸ¥SDå¡çŠ¶æ€
   if (!sdCardReady) {
     html += "<div style='background:#ffebee;border-left:4px solid #f44336;padding:15px;margin:15px 0;'>";
-    html += "<strong>´íÎó:</strong> SD¿¨Î´¾ÍĞ÷£¬ÎŞ·¨²é¿´ÈÕÖ¾ÎÄ¼ş";
+    html += "<strong>é”™è¯¯:</strong> SDå¡æœªå°±ç»ªï¼Œæ— æ³•æŸ¥çœ‹æ—¥å¿—æ–‡ä»¶";
     html += "</div>";
   } else {
-    // ÁĞ³ö·şÎñÆ÷ÈÕÖ¾Ä¿Â¼
-    html += "<h2>·şÎñÆ÷ÈÕÖ¾</h2>";
+    // åˆ—å‡ºæœåŠ¡å™¨æ—¥å¿—ç›®å½•
+    html += "<h2>æœåŠ¡å™¨æ—¥å¿—</h2>";
     html += "<div class='file-list'>";
     File root = SD.open("/server");
     if (root) {
@@ -153,13 +153,13 @@ void handleLogsPage(WiFiClient client, String request) {
       root.close();
     } else {
       html += "<div style='background:#ffebee;border-left:4px solid #f44336;padding:15px;margin:15px 0;'>";
-      html += "<strong>´íÎó:</strong> ÎŞ·¨´ò¿ª·şÎñÆ÷ÈÕÖ¾Ä¿Â¼";
+      html += "<strong>é”™è¯¯:</strong> æ— æ³•æ‰“å¼€æœåŠ¡å™¨æ—¥å¿—ç›®å½•";
       html += "</div>";
     }
     html += "</div>";
   }
   
-  html += "<div class='back'><a href='/'>·µ»ØÊ×Ò³</a></div>";
+  html += "<div class='back'><a href='/'>è¿”å›é¦–é¡µ</a></div>";
   html += "</div>";
   html += "</body></html>";
   client.print(html);
@@ -169,7 +169,7 @@ void handleStatusPage(WiFiClient client) {
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>ESP32 UART ÏµÍ³×´Ì¬</title>";
+  html += "<title>ESP32 UART ç³»ç»ŸçŠ¶æ€</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
   html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
@@ -184,81 +184,81 @@ void handleStatusPage(WiFiClient client) {
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>? ÏµÍ³×´Ì¬</h1>";
+  html += "<h1>? ç³»ç»ŸçŠ¶æ€</h1>";
   
-  // ÏµÍ³ĞÅÏ¢
+  // ç³»ç»Ÿä¿¡æ¯
   html += "<div class='status'>";
-  html += "<strong>¹Ì¼ş°æ±¾:</strong> " + String(FIRMWARE_VERSION) + "<br>";
-  html += "<strong>ÔËĞĞÄ£Ê½:</strong> " + String(currentMode == MODE_CLIENT ? "¿Í»§¶Ë" : "·şÎñÆ÷") + "<br>";
-  html += "<strong>¿Í»§¶ËID:</strong> " + client_id + "<br>";
-  html += "<strong>ÔËĞĞÊ±¼ä:</strong> " + String(millis() / 1000) + " Ãë<br>";
+  html += "<strong>å›ºä»¶ç‰ˆæœ¬:</strong> " + String(FIRMWARE_VERSION) + "<br>";
+  html += "<strong>è¿è¡Œæ¨¡å¼:</strong> " + String(currentMode == MODE_CLIENT ? "å®¢æˆ·ç«¯" : "æœåŠ¡å™¨") + "<br>";
+  html += "<strong>å®¢æˆ·ç«¯ID:</strong> " + client_id + "<br>";
+  html += "<strong>è¿è¡Œæ—¶é—´:</strong> " + String(millis() / 1000) + " ç§’<br>";
   html += "</div>";
   
-  // WiFiĞÅÏ¢
+  // WiFiä¿¡æ¯
   html += "<div class='status'>";
-  html += "<h2>WiFiĞÅÏ¢</h2>";
-  html += "<strong>×´Ì¬:</strong> " + String(wifiConnected ? "ÒÑÁ¬½Ó" : "Î´Á¬½Ó") + "<br>";
+  html += "<h2>WiFiä¿¡æ¯</h2>";
+  html += "<strong>çŠ¶æ€:</strong> " + String(wifiConnected ? "å·²è¿æ¥" : "æœªè¿æ¥") + "<br>";
   if (wifiConnected) {
     if (currentMode == MODE_SERVER) {
       html += "<strong>AP SSID:</strong> " + String(ap_ssid) + "<br>";
       html += "<strong>AP IP:</strong> " + WiFi.softAPIP().toString() + "<br>";
-      html += "<strong>Á¬½ÓÉè±¸Êı:</strong> " + String(WiFi.softAPgetStationNum()) + "<br>";
+      html += "<strong>è¿æ¥è®¾å¤‡æ•°:</strong> " + String(WiFi.softAPgetStationNum()) + "<br>";
     } else {
       html += "<strong>SSID:</strong> " + String(client_wifi_ssid) + "<br>";
-      html += "<strong>IPµØÖ·:</strong> " + WiFi.localIP().toString() + "<br>";
-      html += "<strong>ĞÅºÅÇ¿¶È:</strong> " + String(WiFi.RSSI()) + " dBm<br>";
+      html += "<strong>IPåœ°å€:</strong> " + WiFi.localIP().toString() + "<br>";
+      html += "<strong>ä¿¡å·å¼ºåº¦:</strong> " + String(WiFi.RSSI()) + " dBm<br>";
     }
   }
   html += "</div>";
   
-  // ´®¿ÚĞÅÏ¢
+  // ä¸²å£ä¿¡æ¯
   html += "<div class='status'>";
-  html += "<h2>´®¿ÚĞÅÏ¢</h2>";
-  html += "<strong>UART2²¨ÌØÂÊ:</strong> " + String(uart2BaudRate) + "<br>";
-  html += "<strong>UART2Òı½Å:</strong> RX=" + String(UART2_RX_PIN) + " TX=" + String(UART2_TX_PIN) + "<br>";
+  html += "<h2>ä¸²å£ä¿¡æ¯</h2>";
+  html += "<strong>UART2æ³¢ç‰¹ç‡:</strong> " + String(uart2BaudRate) + "<br>";
+  html += "<strong>UART2å¼•è„š:</strong> RX=" + String(UART2_RX_PIN) + " TX=" + String(UART2_TX_PIN) + "<br>";
   html += "</div>";
   
-  // SD¿¨ĞÅÏ¢
+  // SDå¡ä¿¡æ¯
   html += "<div class='status'>";
-  html += "<h2>SD¿¨ĞÅÏ¢</h2>";
-  html += "<strong>×´Ì¬:</strong> " + String(sdCardReady ? "Õı³£" : "Òì³£") + "<br>";
+  html += "<h2>SDå¡ä¿¡æ¯</h2>";
+  html += "<strong>çŠ¶æ€:</strong> " + String(sdCardReady ? "æ­£å¸¸" : "å¼‚å¸¸") + "<br>";
   if (sdCardReady) {
     uint64_t cardSize = SD.cardSize() / (1024 * 1024);
     uint64_t usedSize = SD.usedBytes() / (1024 * 1024);
-    html += "<strong>×ÜÈİÁ¿:</strong> " + String(cardSize) + " MB<br>";
-    html += "<strong>ÒÑÓÃÈİÁ¿:</strong> " + String(usedSize) + " MB<br>";
+    html += "<strong>æ€»å®¹é‡:</strong> " + String(cardSize) + " MB<br>";
+    html += "<strong>å·²ç”¨å®¹é‡:</strong> " + String(usedSize) + " MB<br>";
   }
   html += "</div>";
   
-  // µç³ØĞÅÏ¢
+  // ç”µæ± ä¿¡æ¯
   html += "<div class='status'>";
-  html += "<h2>µç³ØĞÅÏ¢</h2>";
-  html += "<strong>µç³ØµçÑ¹:</strong> " + String(batteryVoltage) + " V<br>";
-  html += "<strong>×´Ì¬:</strong> " + String(batteryVoltage > BATTERY_LOW_VOLTAGE ? "Õı³£" : "µÍµçÑ¹") + "<br>";
+  html += "<h2>ç”µæ± ä¿¡æ¯</h2>";
+  html += "<strong>ç”µæ± ç”µå‹:</strong> " + String(batteryVoltage) + " V<br>";
+  html += "<strong>çŠ¶æ€:</strong> " + String(batteryVoltage > BATTERY_LOW_VOLTAGE ? "æ­£å¸¸" : "ä½ç”µå‹") + "<br>";
   html += "</div>";
   
-  // ¿Í»§¶ËÁ¬½ÓĞÅÏ¢£¨·şÎñÆ÷Ä£Ê½£©
+  // å®¢æˆ·ç«¯è¿æ¥ä¿¡æ¯ï¼ˆæœåŠ¡å™¨æ¨¡å¼ï¼‰
   if (currentMode == MODE_SERVER) {
     html += "<div class='status'>";
-    html += "<h2>¿Í»§¶ËÁ¬½Ó</h2>";
+    html += "<h2>å®¢æˆ·ç«¯è¿æ¥</h2>";
     int clientCount = getConnectedClientCount();
-    html += "<strong>µ±Ç°Á¬½ÓÊı:</strong> " + String(clientCount) + "<br>";
+    html += "<strong>å½“å‰è¿æ¥æ•°:</strong> " + String(clientCount) + "<br>";
     for (int i = 0; i < MAX_CLIENTS; i++) {
       if (serverClients[i] && serverClients[i].connected()) {
-        html += "<strong>¿Í»§¶Ë " + String(i) + "</strong>: " + serverClients[i].remoteIP().toString() + "<br>";
+        html += "<strong>å®¢æˆ·ç«¯ " + String(i) + "</strong>: " + serverClients[i].remoteIP().toString() + "<br>";
       }
     }
     html += "</div>";
   }
   
-  html += "<div class='back'><a href='/'>·µ»ØÊ×Ò³</a></div>";
+  html += "<div class='back'><a href='/'>è¿”å›é¦–é¡µ</a></div>";
   html += "</div>";
   html += "</body></html>";
   client.print(html);
 }
 
 void handleClientPage(WiFiClient client, String request) {
-  // ½âÎö¿Í»§¶ËID
+  // è§£æå®¢æˆ·ç«¯ID
   int clientIdStart = request.indexOf("client_id=") + 10;
   int clientIdEnd = request.indexOf("&", clientIdStart);
   if (clientIdEnd == -1) clientIdEnd = request.length();
@@ -267,7 +267,7 @@ void handleClientPage(WiFiClient client, String request) {
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>¿Í»§¶Ë " + clientId + " - ESP32 UART</title>";
+  html += "<title>å®¢æˆ·ç«¯ " + clientId + " - ESP32 UART</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
   html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
@@ -284,28 +284,28 @@ void handleClientPage(WiFiClient client, String request) {
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>¿Í»§¶Ë " + clientId + " - ´®¿ÚÊµÊ±Êı¾İ</h1>";
+  html += "<h1>å®¢æˆ·ç«¯ " + clientId + " - ä¸²å£å®æ—¶æ•°æ®</h1>";
   
-  // ´®¿ÚÊı¾İÏÔÊ¾
+  // ä¸²å£æ•°æ®æ˜¾ç¤º
   html += "<div class='serial-data' id='serialData'>";
-  // ²éÕÒ¶ÔÓ¦µÄ¿Í»§¶ËÊı¾İ
+  // æŸ¥æ‰¾å¯¹åº”çš„å®¢æˆ·ç«¯æ•°æ®
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (serverClients[i] && serverClients[i].connected()) {
-      // ÕâÀï¼ò»¯´¦Àí£¬Êµ¼ÊÓ¦¸Ã¸ù¾İ¿Í»§¶ËID²éÕÒ
+      // è¿™é‡Œç®€åŒ–å¤„ç†ï¼Œå®é™…åº”è¯¥æ ¹æ®å®¢æˆ·ç«¯IDæŸ¥æ‰¾
       html += clientSerialData[i];
       break;
     }
   }
   html += "</div>";
   
-  // ·¢ËÍÃüÁî±íµ¥
+  // å‘é€å‘½ä»¤è¡¨å•
   html += "<form class='command-form' action='/client' method='post'>";
   html += "<input type='hidden' name='client_id' value='" + clientId + "'>";
-  html += "<input type='text' name='command' placeholder='ÊäÈëÃüÁî...' autocomplete='off'>";
-  html += "<input type='submit' value='·¢ËÍ'>";
+  html += "<input type='text' name='command' placeholder='è¾“å…¥å‘½ä»¤...' autocomplete='off'>";
+  html += "<input type='submit' value='å‘é€'>";
   html += "</form>";
   
-  // ×Ô¶¯Ë¢ĞÂ½Å±¾
+  // è‡ªåŠ¨åˆ·æ–°è„šæœ¬
   html += "<script>";
   html += "setInterval(function() {";
   html += "  var xhr = new XMLHttpRequest();";
@@ -321,7 +321,7 @@ void handleClientPage(WiFiClient client, String request) {
   html += "}, 1000);";
   html += "</script>";
   
-  html += "<div class='back'><a href='/'>·µ»ØÊ×Ò³</a></div>";
+  html += "<div class='back'><a href='/'>è¿”å›é¦–é¡µ</a></div>";
   html += "</div>";
   html += "</body></html>";
   client.print(html);
@@ -331,7 +331,7 @@ void handleConfigPage(WiFiClient client) {
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>ESP32 UART ÏµÍ³ÅäÖÃ</title>";
+  html += "<title>ESP32 UART ç³»ç»Ÿé…ç½®</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
   html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
@@ -349,27 +349,27 @@ void handleConfigPage(WiFiClient client) {
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>?? ÏµÍ³ÅäÖÃ</h1>";
+  html += "<h1>?? ç³»ç»Ÿé…ç½®</h1>";
   html += "<form action='/saveconfig' method='post'>";
   
-  // ÔËĞĞÄ£Ê½
+  // è¿è¡Œæ¨¡å¼
   html += "<div class='form-group'>";
-  html += "<label for='mode'>ÔËĞĞÄ£Ê½</label>";
+  html += "<label for='mode'>è¿è¡Œæ¨¡å¼</label>";
   html += "<select name='mode' id='mode'>";
-  html += String("<option value='0'") + (currentMode == MODE_CLIENT ? " selected" : "") + ">¿Í»§¶ËÄ£Ê½</option>";
-  html += String("<option value='1'") + (currentMode == MODE_SERVER ? " selected" : "") + ">·şÎñÆ÷Ä£Ê½</option>";
+  html += String("<option value='0'") + (currentMode == MODE_CLIENT ? " selected" : "") + ">å®¢æˆ·ç«¯æ¨¡å¼</option>";
+  html += String("<option value='1'") + (currentMode == MODE_SERVER ? " selected" : "") + ">æœåŠ¡å™¨æ¨¡å¼</option>";
   html += "</select>";
   html += "</div>";
   
-  // ¿Í»§¶ËID
+  // å®¢æˆ·ç«¯ID
   html += "<div class='form-group'>";
-  html += "<label for='client_id'>¿Í»§¶ËID</label>";
+  html += "<label for='client_id'>å®¢æˆ·ç«¯ID</label>";
   html += "<input type='text' name='client_id' id='client_id' value='" + client_id + "'>";
   html += "</div>";
   
-  // UART2²¨ÌØÂÊ
+  // UART2æ³¢ç‰¹ç‡
   html += "<div class='form-group'>";
-  html += "<label for='uart2_baud'>UART2²¨ÌØÂÊ</label>";
+  html += "<label for='uart2_baud'>UART2æ³¢ç‰¹ç‡</label>";
   html += "<select name='uart2_baud' id='uart2_baud'>";
   html += String("<option value='9600'") + (uart2BaudRate == 9600 ? " selected" : "") + ">9600</option>";
   html += String("<option value='19200'") + (uart2BaudRate == 19200 ? " selected" : "") + ">19200</option>";
@@ -379,32 +379,32 @@ void handleConfigPage(WiFiClient client) {
   html += "</select>";
   html += "</div>";
   
-  // µ÷ÊÔÄ£Ê½
+  // è°ƒè¯•æ¨¡å¼
   html += "<div class='form-group'>";
-  html += "<label for='debug_mode'>µ÷ÊÔÄ£Ê½</label>";
+  html += "<label for='debug_mode'>è°ƒè¯•æ¨¡å¼</label>";
   html += "<select name='debug_mode' id='debug_mode'>";
-  html += String("<option value='1'") + (debugMode ? " selected" : "") + ">¿ªÆô</option>";
-  html += String("<option value='0'") + (!debugMode ? " selected" : "") + ">¹Ø±Õ</option>";
+  html += String("<option value='1'") + (debugMode ? " selected" : "") + ">å¼€å¯</option>";
+  html += String("<option value='0'") + (!debugMode ? " selected" : "") + ">å…³é—­</option>";
   html += "</select>";
   html += "</div>";
   
-  // ±£´æ°´Å¥
+  // ä¿å­˜æŒ‰é’®
   html += "<div class='form-group'>";
-  html += "<input type='submit' value='±£´æÅäÖÃ'>";
+  html += "<input type='submit' value='ä¿å­˜é…ç½®'>";
   html += "</div>";
   html += "</form>";
   
-  html += "<div class='back'><a href='/'>·µ»ØÊ×Ò³</a></div>";
+  html += "<div class='back'><a href='/'>è¿”å›é¦–é¡µ</a></div>";
   html += "</div>";
   html += "</body></html>";
   client.print(html);
 }
 
 void handleSaveConfig(WiFiClient client) {
-  // ¶ÁÈ¡±íµ¥Êı¾İ
+  // è¯»å–è¡¨å•æ•°æ®
   String postData = client.readStringUntil('\r');
   
-  // ½âÎö²ÎÊı
+  // è§£æå‚æ•°
   int modeIndex = postData.indexOf("mode=") + 5;
   int modeEnd = postData.indexOf("&", modeIndex);
   int newMode = postData.substring(modeIndex, modeEnd).toInt();
@@ -422,20 +422,20 @@ void handleSaveConfig(WiFiClient client) {
   if (debugEnd == -1) debugEnd = postData.length();
   bool newDebugMode = postData.substring(debugIndex, debugEnd).toInt() == 1;
   
-  // ±£´æÅäÖÃ
+  // ä¿å­˜é…ç½®
   currentMode = newMode;
   client_id = newClientId;
   uart2BaudRate = newBaud;
   debugMode = newDebugMode;
   
-  // ±£´æµ½EEPROM
+  // ä¿å­˜åˆ°EEPROM
   saveConfigToEEPROM();
   
-  // ÖØÆôÉè±¸
+  // é‡å¯è®¾å¤‡
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>ÅäÖÃ±£´æ³É¹¦</title>";
+  html += "<title>é…ç½®ä¿å­˜æˆåŠŸ</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
   html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
@@ -445,62 +445,62 @@ void handleSaveConfig(WiFiClient client) {
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>ÅäÖÃ±£´æ³É¹¦</h1>";
+  html += "<h1>é…ç½®ä¿å­˜æˆåŠŸ</h1>";
   html += "<div class='success'>";
-  html += "<strong>ÅäÖÃÒÑ±£´æ£¬Éè±¸½«ÖØÆô...</strong><br>";
-  html += "ÔËĞĞÄ£Ê½: " + String(newMode == MODE_CLIENT ? "¿Í»§¶Ë" : "·şÎñÆ÷") + "<br>";
-  html += "¿Í»§¶ËID: " + newClientId + "<br>";
-  html += "UART2²¨ÌØÂÊ: " + String(newBaud) + "<br>";
-  html += "µ÷ÊÔÄ£Ê½: " + String(newDebugMode ? "¿ªÆô" : "¹Ø±Õ") + "<br>";
+  html += "<strong>é…ç½®å·²ä¿å­˜ï¼Œè®¾å¤‡å°†é‡å¯...</strong><br>";
+  html += "è¿è¡Œæ¨¡å¼: " + String(newMode == MODE_CLIENT ? "å®¢æˆ·ç«¯" : "æœåŠ¡å™¨") + "<br>";
+  html += "å®¢æˆ·ç«¯ID: " + newClientId + "<br>";
+  html += "UART2æ³¢ç‰¹ç‡: " + String(newBaud) + "<br>";
+  html += "è°ƒè¯•æ¨¡å¼: " + String(newDebugMode ? "å¼€å¯" : "å…³é—­") + "<br>";
   html += "</div>";
   html += "</div>";
   html += "</body></html>";
   client.print(html);
   
-  // ÑÓ³ÙºóÖØÆô
+  // å»¶è¿Ÿåé‡å¯
   delay(2000);
   ESP.restart();
 }
 
 void handleDownloadLog(WiFiClient client, String request) {
-  // ½âÎöÎÄ¼şÂ·¾¶
+  // è§£ææ–‡ä»¶è·¯å¾„
   int fileStart = request.indexOf("file=") + 5;
   int fileEnd = request.indexOf("&", fileStart);
   if (fileEnd == -1) fileEnd = request.length();
   String filePath = request.substring(fileStart, fileEnd);
   
-  // ´ò¿ªÎÄ¼ş
+  // æ‰“å¼€æ–‡ä»¶
   File file = SD.open(filePath);
   if (file) {
-    // ·¢ËÍÎÄ¼ş
+    // å‘é€æ–‡ä»¶
     client.println("HTTP/1.1 200 OK");
     client.println("Content-Type: application/octet-stream");
     client.println("Content-Disposition: attachment; filename=\"" + String(filePath.substring(filePath.lastIndexOf('/') + 1)) + "\"");
     client.println("Content-Length: " + String(file.size()));
     client.println();
     
-    // ·¢ËÍÎÄ¼şÄÚÈİ
+    // å‘é€æ–‡ä»¶å†…å®¹
     while (file.available()) {
       client.write(file.read());
     }
     file.close();
   } else {
-    // ÎÄ¼ş²»´æÔÚ
+    // æ–‡ä»¶ä¸å­˜åœ¨
     client.println("HTTP/1.1 404 Not Found");
     client.println("Content-Type: text/html");
     client.println();
-    client.println("<!DOCTYPE html><html><head><meta charset='UTF-8'></head><body><h1>404 - ÎÄ¼şÎ´ÕÒµ½</h1><p>ÇëÇóµÄÎÄ¼ş²»´æÔÚ</p></body></html>");
+    client.println("<!DOCTYPE html><html><head><meta charset='UTF-8'></head><body><h1>404 - æ–‡ä»¶æœªæ‰¾åˆ°</h1><p>è¯·æ±‚çš„æ–‡ä»¶ä¸å­˜åœ¨</p></body></html>");
   }
 }
 
 void handleClearLog(WiFiClient client) {
-  // Çå³ıÈÕÖ¾ÎÄ¼ş
-  // ÕâÀï¼ò»¯´¦Àí£¬Êµ¼ÊÓ¦¸Ã¸ù¾İĞèÒªÉ¾³ıÌØ¶¨ÎÄ¼ş
+  // æ¸…é™¤æ—¥å¿—æ–‡ä»¶
+  // è¿™é‡Œç®€åŒ–å¤„ç†ï¼Œå®é™…åº”è¯¥æ ¹æ®éœ€è¦åˆ é™¤ç‰¹å®šæ–‡ä»¶
   
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>ÈÕÖ¾Çå³ı³É¹¦</title>";
+  html += "<title>æ—¥å¿—æ¸…é™¤æˆåŠŸ</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
   html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
@@ -513,27 +513,27 @@ void handleClearLog(WiFiClient client) {
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>ÈÕÖ¾Çå³ı³É¹¦</h1>";
+  html += "<h1>æ—¥å¿—æ¸…é™¤æˆåŠŸ</h1>";
   html += "<div class='success'>";
-  html += "<strong>ÈÕÖ¾ÎÄ¼şÒÑÇå³ı</strong>";
+  html += "<strong>æ—¥å¿—æ–‡ä»¶å·²æ¸…é™¤</strong>";
   html += "</div>";
-  html += "<div class='back'><a href='/'>·µ»ØÊ×Ò³</a></div>";
+  html += "<div class='back'><a href='/'>è¿”å›é¦–é¡µ</a></div>";
   html += "</div>";
   html += "</body></html>";
   client.print(html);
 }
 
 void handlePowerControl(WiFiClient client, String request) {
-  // ¶ÁÈ¡POSTÊı¾İ
+  // è¯»å–POSTæ•°æ®
   String postData = client.readStringUntil('\r');
   
-  // ½âÎöaction²ÎÊı
+  // è§£æactionå‚æ•°
   int actionIndex = postData.indexOf("action=") + 7;
   int actionEnd = postData.indexOf("&", actionIndex);
   if (actionEnd == -1) actionEnd = postData.length();
   String action = postData.substring(actionIndex, actionEnd);
   
-  // Ö´ĞĞµçÔ´¿ØÖÆ²Ù×÷
+  // æ‰§è¡Œç”µæºæ§åˆ¶æ“ä½œ
   if (action == "on") {
     powerOn();
   } else if (action == "off") {
@@ -544,11 +544,11 @@ void handlePowerControl(WiFiClient client, String request) {
     resetCPU();
   }
   
-  // ·µ»Ø½á¹û
+  // è¿”å›ç»“æœ
   String html = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n";
   html += "<!DOCTYPE html><html><head><meta charset='UTF-8'>";
   html += "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=yes'>";
-  html += "<title>µçÔ´¿ØÖÆ</title>";
+  html += "<title>ç”µæºæ§åˆ¶</title>";
   html += "<style>body{font-family:Arial;margin:10px;background:#f0f0f0;font-size:16px;}";
   html += ".container{max-width:100%;margin:0 auto;background:white;padding:15px;border-radius:10px;box-sizing:border-box;}";
   html += "h1{color:#333;border-bottom:2px solid #4CAF50;padding-bottom:10px;font-size:24px;}";
@@ -561,20 +561,20 @@ void handlePowerControl(WiFiClient client, String request) {
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>µçÔ´¿ØÖÆ</h1>";
+  html += "<h1>ç”µæºæ§åˆ¶</h1>";
   html += "<div class='success'>";
-  html += "<strong>²Ù×÷ÒÑÖ´ĞĞ</strong><br>";
+  html += "<strong>æ“ä½œå·²æ‰§è¡Œ</strong><br>";
   if (action == "on") {
-    html += "Ö´ĞĞÁË¿ª»ú²Ù×÷";
+    html += "æ‰§è¡Œäº†å¼€æœºæ“ä½œ";
   } else if (action == "off") {
-    html += "Ö´ĞĞÁË¹Ø»ú²Ù×÷";
+    html += "æ‰§è¡Œäº†å…³æœºæ“ä½œ";
   } else if (action == "trigger") {
-    html += "Ö´ĞĞÁË´¥·¢¹Ø»ú²Ù×÷";
+    html += "æ‰§è¡Œäº†è§¦å‘å…³æœºæ“ä½œ";
   } else if (action == "reset") {
-    html += "Ö´ĞĞÁË¸´Î»²Ù×÷";
+    html += "æ‰§è¡Œäº†å¤ä½æ“ä½œ";
   }
   html += "</div>";
-  html += "<div class='back'><a href='/'>·µ»ØÊ×Ò³</a></div>";
+  html += "<div class='back'><a href='/'>è¿”å›é¦–é¡µ</a></div>";
   html += "</div>";
   html += "</body></html>";
   client.print(html);
@@ -584,5 +584,5 @@ void handleNotFound(WiFiClient client) {
   client.println("HTTP/1.1 404 Not Found");
   client.println("Content-Type: text/html");
   client.println();
-  client.println("<!DOCTYPE html><html><head><meta charset='UTF-8'></head><body><h1>404 - Ò³ÃæÎ´ÕÒµ½</h1><p>ÇëÇóµÄÒ³Ãæ²»´æÔÚ</p><a href='/'>·µ»ØÊ×Ò³</a></body></html>");
+  client.println("<!DOCTYPE html><html><head><meta charset='UTF-8'></head><body><h1>404 - é¡µé¢æœªæ‰¾åˆ°</h1><p>è¯·æ±‚çš„é¡µé¢ä¸å­˜åœ¨</p><a href='/'>è¿”å›é¦–é¡µ</a></body></html>");
 }

@@ -1,36 +1,36 @@
-// ==================== ÖÇÄÜÅäÍø ====================
+ï»¿// ==================== æ™ºèƒ½é…ç½‘ ====================
 void startConfigMode() {
-  Serial.println("\n½øÈëÖÇÄÜÅäÍøÄ£Ê½...");
+  Serial.println("\nè¿›å…¥æ™ºèƒ½é…ç½‘æ¨¡å¼...");
   
-  wm.resetSettings();  // ÖØÖÃWiFiÉèÖÃ
+  wm.resetSettings();  // é‡ç½®WiFiè®¾ç½®
   wm.setAPStaticIPConfig(IPAddress(192, 168, 4, 1), IPAddress(192, 168, 4, 1), IPAddress(255, 255, 255, 0));
-  wm.setConfigPortalTimeout(300);  // 5·ÖÖÓ³¬Ê±
+  wm.setConfigPortalTimeout(300);  // 5åˆ†é’Ÿè¶…æ—¶
   
   if (!wm.startConfigPortal(wifimanager_ssid, wifimanager_password)) {
-    Serial.println("ÅäÍø³¬Ê±£¬Ê¹ÓÃÄ¬ÈÏÅäÖÃ");
+    Serial.println("é…ç½‘è¶…æ—¶ï¼Œä½¿ç”¨é»˜è®¤é…ç½®");
   } else {
-    Serial.println("ÅäÍø³É¹¦£¬ÖØÆôÉè±¸...");
+    Serial.println("é…ç½‘æˆåŠŸï¼Œé‡å¯è®¾å¤‡...");
     ESP.restart();
   }
 }
 
 void configModeCallback(WiFiManager *myWiFiManager) {
-  Serial.println("½øÈëÅäÍøÄ£Ê½");
-  setLED(CRGB(255, 255, 0));  // »ÆÉ«LED
+  Serial.println("è¿›å…¥é…ç½‘æ¨¡å¼");
+  setLED(CRGB(255, 255, 0));  // é»„è‰²LED
 }
 
-// ==================== ¿Í»§¶ËÄ£Ê½ ====================
+// ==================== å®¢æˆ·ç«¯æ¨¡å¼ ====================
 void initClientMode() {
-  Serial.println("³õÊ¼»¯¿Í»§¶ËÄ£Ê½...");
+  Serial.println("åˆå§‹åŒ–å®¢æˆ·ç«¯æ¨¡å¼...");
   
-  // ¼ì²éÅäÖÃÄ£Ê½´¥·¢Òı½Å
+  // æ£€æŸ¥é…ç½®æ¨¡å¼è§¦å‘å¼•è„š
   pinMode(CONFIG_MODE_PIN, INPUT_PULLUP);
   if (digitalRead(CONFIG_MODE_PIN) == LOW) {
-    Serial.println("¼ì²âµ½ÅäÖÃÄ£Ê½´¥·¢£¬½øÈëÖÇÄÜÅäÍø...");
+    Serial.println("æ£€æµ‹åˆ°é…ç½®æ¨¡å¼è§¦å‘ï¼Œè¿›å…¥æ™ºèƒ½é…ç½‘...");
     startConfigMode();
   }
   
-  // Á¬½ÓWiFi
+  // è¿æ¥WiFi
   WiFi.begin(client_wifi_ssid, client_wifi_password);
   
   unsigned long startTime = millis();
@@ -40,106 +40,106 @@ void initClientMode() {
       Serial.print(".");
     }
     
-    // ³¬Ê±´¦Àí
+    // è¶…æ—¶å¤„ç†
     if (millis() - startTime > 15000) {
-      Serial.println("\nWiFiÁ¬½Ó³¬Ê±£¬Æô¶¯ÖÇÄÜÅäÍø...");
+      Serial.println("\nWiFiè¿æ¥è¶…æ—¶ï¼Œå¯åŠ¨æ™ºèƒ½é…ç½‘...");
       startConfigMode();
       return;
     }
   }
   
   wifiConnected = true;
-  Serial.println("\nWiFiÁ¬½Ó³É¹¦");
-  Serial.println("  ¿Í»§¶ËIP: " + WiFi.localIP().toString());
+  Serial.println("\nWiFiè¿æ¥æˆåŠŸ");
+  Serial.println("  å®¢æˆ·ç«¯IP: " + WiFi.localIP().toString());
   
-  // Á¬½Ó·şÎñÆ÷
+  // è¿æ¥æœåŠ¡å™¨
   connectToServer();
 }
 
 void connectToServer() {
-  Serial.print("Á¬½Ó·şÎñÆ÷ (" + String(server_ip) + ":" + String(server_port) + ")...");
+  Serial.print("è¿æ¥æœåŠ¡å™¨ (" + String(server_ip) + ":" + String(server_port) + ")...");
   
   if (tcpClient.connect(server_ip, server_port)) {
     tcpConnected = true;
-    Serial.println(" ³É¹¦");
+    Serial.println(" æˆåŠŸ");
     
-    // ·¢ËÍ¿Í»§¶ËID
+    // å‘é€å®¢æˆ·ç«¯ID
     String clientInfo = "CLIENT_ID:" + client_id + "|TIMESTAMP:" + String(millis());
     tcpClient.println(clientInfo);
     
     if (debugMode) {
-      Serial.println("  ¿Í»§¶ËID: " + client_id);
+      Serial.println("  å®¢æˆ·ç«¯ID: " + client_id);
     }
   } else {
     tcpConnected = false;
-    Serial.println(" Ê§°Ü");
+    Serial.println(" å¤±è´¥");
   }
 }
 
 void runClientMode() {
-  // ¼ì²éWiFiÁ¬½Ó
+  // æ£€æŸ¥WiFiè¿æ¥
   if (!wifiConnected) {
-    Serial.println("WiFi¶Ï¿ª£¬³¢ÊÔÖØÁ¬...");
+    Serial.println("WiFiæ–­å¼€ï¼Œå°è¯•é‡è¿...");
     WiFi.begin(client_wifi_ssid, client_wifi_password);
     
     unsigned long startTime = millis();
     while (WiFi.status() != WL_CONNECTED) {
       delay(500);
       if (millis() - startTime > 10000) {
-        Serial.println("WiFiÖØÁ¬Ê§°Ü");
+        Serial.println("WiFié‡è¿å¤±è´¥");
         break;
       }
     }
     
     if (WiFi.status() == WL_CONNECTED) {
       wifiConnected = true;
-      Serial.println("WiFiÖØÁ¬³É¹¦");
+      Serial.println("WiFié‡è¿æˆåŠŸ");
     }
   }
   
-  // ¼ì²éTCPÁ¬½Ó
+  // æ£€æŸ¥TCPè¿æ¥
   if (!tcpConnected) {
     connectToServer();
   }
   
-  // ´¦ÀíTCP½ÓÊÕÊı¾İ
+  // å¤„ç†TCPæ¥æ”¶æ•°æ®
   if (tcpConnected && tcpClient.available()) {
     String data = tcpClient.readStringUntil('\n');
     data.trim();
     
     if (data.length() > 0) {
-      // ×ª·¢µ½UART2
+      // è½¬å‘åˆ°UART2
       Serial2.println(data);
       
-      // ¼ÇÂ¼ÈÕÖ¾
+      // è®°å½•æ—¥å¿—
       if (logToSD) {
-        saveDataToSD("[·şÎñÆ÷] " + data, client_id, false);
+        saveDataToSD("[æœåŠ¡å™¨] " + data, client_id, false);
       }
       
       if (debugMode) {
-        Serial.println("[·şÎñÆ÷] " + data);
+        Serial.println("[æœåŠ¡å™¨] " + data);
       }
     }
   }
   
-  // ¼ì²éTCPÁ¬½Ó×´Ì¬
+  // æ£€æŸ¥TCPè¿æ¥çŠ¶æ€
   if (tcpConnected && !tcpClient.connected()) {
-    Serial.println("TCPÁ¬½Ó¶Ï¿ª");
+    Serial.println("TCPè¿æ¥æ–­å¼€");
     tcpClient.stop();
     tcpConnected = false;
   }
   
-  // ´¦ÀíUART2Êı¾İ²¢·¢ËÍµ½·şÎñÆ÷
+  // å¤„ç†UART2æ•°æ®å¹¶å‘é€åˆ°æœåŠ¡å™¨
   if (tcpConnected && Serial2.available()) {
     String data = Serial2.readStringUntil('\n');
     data.trim();
     
     if (data.length() > 0) {
-      // ¸ñÊ½»¯Êı¾İ£ºCLIENT_ID:xxx|TIMESTAMP:xxx|DATA:xxx
+      // æ ¼å¼åŒ–æ•°æ®ï¼šCLIENT_ID:xxx|TIMESTAMP:xxx|DATA:xxx
       String formattedData = "CLIENT_ID:" + client_id + "|TIMESTAMP:" + String(millis()) + "|DATA:" + data;
       tcpClient.println(formattedData);
       
-      // ¼ÇÂ¼ÈÕÖ¾
+      // è®°å½•æ—¥å¿—
       if (logToSD) {
         saveDataToSD("[UART2] " + data, client_id, false);
       }
@@ -151,33 +151,33 @@ void runClientMode() {
   }
 }
 
-// ==================== ·şÎñÆ÷Ä£Ê½ ====================
+// ==================== æœåŠ¡å™¨æ¨¡å¼ ====================
 void initServerMode() {
-  Serial.println("³õÊ¼»¯·şÎñÆ÷Ä£Ê½...");
+  Serial.println("åˆå§‹åŒ–æœåŠ¡å™¨æ¨¡å¼...");
   
-  // ÅäÖÃWiFi AP
+  // é…ç½®WiFi AP
   WiFi.mode(WIFI_AP);
-  IPAddress localIP(192, 168, 1, 1);  // ¹Ì¶¨·şÎñÆ÷IP
+  IPAddress localIP(192, 168, 1, 1);  // å›ºå®šæœåŠ¡å™¨IP
   IPAddress gateway(192, 168, 1, 1);
   IPAddress subnet(255, 255, 255, 0);
   WiFi.softAPConfig(localIP, gateway, subnet);
   
   if (WiFi.softAP(ap_ssid, ap_password)) {
     wifiConnected = true;
-    Serial.println("WiFi APÆô¶¯³É¹¦");
+    Serial.println("WiFi APå¯åŠ¨æˆåŠŸ");
     Serial.println("  AP SSID: " + String(ap_ssid));
     Serial.println("  AP IP: " + WiFi.softAPIP().toString());
   } else {
     wifiConnected = false;
-    Serial.println("WiFi APÆô¶¯Ê§°Ü");
+    Serial.println("WiFi APå¯åŠ¨å¤±è´¥");
   }
   
-  // Æô¶¯TCP·şÎñÆ÷
+  // å¯åŠ¨TCPæœåŠ¡å™¨
   tcpServer.begin();
-  Serial.println("TCP·şÎñÆ÷Æô¶¯³É¹¦");
-  Serial.println("  ¼àÌı¶Ë¿Ú: " + String(server_listen_port));
+  Serial.println("TCPæœåŠ¡å™¨å¯åŠ¨æˆåŠŸ");
+  Serial.println("  ç›‘å¬ç«¯å£: " + String(server_listen_port));
   
-  // ³õÊ¼»¯¿Í»§¶ËÊı×é
+  // åˆå§‹åŒ–å®¢æˆ·ç«¯æ•°ç»„
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (serverClients[i]) {
       serverClients[i].stop();
@@ -186,10 +186,10 @@ void initServerMode() {
 }
 
 void runServerMode() {
-  // ´¦ÀíĞÂ¿Í»§¶ËÁ¬½Ó
+  // å¤„ç†æ–°å®¢æˆ·ç«¯è¿æ¥
   WiFiClient newClient = tcpServer.available();
   if (newClient) {
-    // Ñ°ÕÒ¿ÕÏĞ¿Í»§¶Ë²Û
+    // å¯»æ‰¾ç©ºé—²å®¢æˆ·ç«¯æ§½
     int freeSlot = -1;
     for (int i = 0; i < MAX_CLIENTS; i++) {
       if (!serverClients[i] || !serverClients[i].connected()) {
@@ -200,44 +200,44 @@ void runServerMode() {
     
     if (freeSlot >= 0) {
       serverClients[freeSlot] = newClient;
-      Serial.println("[¿Í»§¶Ë " + String(freeSlot) + "] ÒÑÁ¬½Ó: " + newClient.remoteIP().toString());
+      Serial.println("[å®¢æˆ·ç«¯ " + String(freeSlot) + "] å·²è¿æ¥: " + newClient.remoteIP().toString());
       
-      // ³õÊ¼»¯¿Í»§¶Ë´®¿ÚÊı¾İ
-      clientSerialData[freeSlot] = "// ´®¿ÚÊı¾İ¼ÇÂ¼\n";
+      // åˆå§‹åŒ–å®¢æˆ·ç«¯ä¸²å£æ•°æ®
+      clientSerialData[freeSlot] = "// ä¸²å£æ•°æ®è®°å½•\n";
       
-      // ·¢ËÍ»¶Ó­ÏûÏ¢
-      serverClients[freeSlot].println("»¶Ó­Á¬½ÓESP32 UART·şÎñÆ÷");
+      // å‘é€æ¬¢è¿æ¶ˆæ¯
+      serverClients[freeSlot].println("æ¬¢è¿è¿æ¥ESP32 UARTæœåŠ¡å™¨");
     } else {
-      // ¿Í»§¶ËÒÑÂú
-      Serial.println("¿Í»§¶ËÁ¬½ÓÊı´ïµ½ÉÏÏŞ");
-      newClient.println("·şÎñÆ÷¿Í»§¶ËÒÑÂú");
+      // å®¢æˆ·ç«¯å·²æ»¡
+      Serial.println("å®¢æˆ·ç«¯è¿æ¥æ•°è¾¾åˆ°ä¸Šé™");
+      newClient.println("æœåŠ¡å™¨å®¢æˆ·ç«¯å·²æ»¡");
       newClient.stop();
     }
   }
   
-  // ´¦ÀíÒÑÁ¬½Ó¿Í»§¶Ë
+  // å¤„ç†å·²è¿æ¥å®¢æˆ·ç«¯
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (serverClients[i] && serverClients[i].connected()) {
-      // ´¦Àí¿Í»§¶Ë·¢ËÍµÄÊı¾İ
+      // å¤„ç†å®¢æˆ·ç«¯å‘é€çš„æ•°æ®
       if (serverClients[i].available()) {
         String data = serverClients[i].readStringUntil('\n');
         data.trim();
         
         if (data.length() > 0) {
-          // ½âÎö¿Í»§¶ËID
+          // è§£æå®¢æˆ·ç«¯ID
           String clientId = parseClientId(data);
           
-          // ÌáÈ¡Êµ¼ÊÊı¾İ
+          // æå–å®é™…æ•°æ®
           int dataIndex = data.indexOf("|DATA:");
           String actualData = (dataIndex >= 0) ? data.substring(dataIndex + 6) : data;
           
-          // ×ª·¢µ½UART2
+          // è½¬å‘åˆ°UART2
           Serial2.println(actualData);
           
-          // ¸üĞÂ¿Í»§¶Ë´®¿ÚÊı¾İ¼ÇÂ¼
-          clientSerialData[i] += "[¿Í»§¶Ë] " + actualData + "\n";
+          // æ›´æ–°å®¢æˆ·ç«¯ä¸²å£æ•°æ®è®°å½•
+          clientSerialData[i] += "[å®¢æˆ·ç«¯] " + actualData + "\n";
           if (clientSerialData[i].length() > 2000) {
-            // ±£Áô×îĞÂ50ĞĞ
+            // ä¿ç•™æœ€æ–°50è¡Œ
             int lines = 0;
             int pos = 0;
             while (lines < 50 && (pos = clientSerialData[i].indexOf('\n', pos)) != -1) {
@@ -249,18 +249,18 @@ void runServerMode() {
             }
           }
           
-          // ¼ÇÂ¼ÈÕÖ¾
+          // è®°å½•æ—¥å¿—
           if (logToSD) {
-            saveDataToSD("[¿Í»§¶Ë " + String(i) + "] " + data, clientId, true);
+            saveDataToSD("[å®¢æˆ·ç«¯ " + String(i) + "] " + data, clientId, true);
           }
           
           if (debugMode) {
-            Serial.println("[¿Í»§¶Ë " + String(i) + "] " + data);
+            Serial.println("[å®¢æˆ·ç«¯ " + String(i) + "] " + data);
           }
         }
       }
       
-      // ´¦ÀíUART2Êı¾İ²¢·¢ËÍ¸ø¿Í»§¶Ë
+      // å¤„ç†UART2æ•°æ®å¹¶å‘é€ç»™å®¢æˆ·ç«¯
       if (Serial2.available()) {
         String data = Serial2.readStringUntil('\n');
         data.trim();
@@ -268,10 +268,10 @@ void runServerMode() {
         if (data.length() > 0) {
           serverClients[i].println(data);
           
-          // ¸üĞÂ¿Í»§¶Ë´®¿ÚÊı¾İ¼ÇÂ¼
+          // æ›´æ–°å®¢æˆ·ç«¯ä¸²å£æ•°æ®è®°å½•
           clientSerialData[i] += "[UART2] " + data + "\n";
           if (clientSerialData[i].length() > 2000) {
-            // ±£Áô×îĞÂ50ĞĞ
+            // ä¿ç•™æœ€æ–°50è¡Œ
             int lines = 0;
             int pos = 0;
             while (lines < 50 && (pos = clientSerialData[i].indexOf('\n', pos)) != -1) {
@@ -283,7 +283,7 @@ void runServerMode() {
             }
           }
           
-          // ¼ÇÂ¼ÈÕÖ¾
+          // è®°å½•æ—¥å¿—
           if (logToSD) {
             String clientId = "SERVER";
             saveDataToSD("[UART2] " + data, clientId, true);
@@ -295,15 +295,15 @@ void runServerMode() {
         }
       }
     } else if (serverClients[i]) {
-      // ¿Í»§¶Ë¶Ï¿ªÁ¬½Ó
-      Serial.println("[¿Í»§¶Ë " + String(i) + "] ÒÑ¶Ï¿ª");
+      // å®¢æˆ·ç«¯æ–­å¼€è¿æ¥
+      Serial.println("[å®¢æˆ·ç«¯ " + String(i) + "] å·²æ–­å¼€");
       serverClients[i].stop();
     }
   }
 }
 
 String parseClientId(String data) {
-  // ´ÓÊı¾İÖĞ½âÎö¿Í»§¶ËID
+  // ä»æ•°æ®ä¸­è§£æå®¢æˆ·ç«¯ID
   int idStart = data.indexOf("CLIENT_ID:");
   if (idStart >= 0) {
     int idEnd = data.indexOf("|", idStart);
