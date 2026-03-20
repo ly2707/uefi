@@ -77,6 +77,9 @@ void connectToServer() {
 }
 
 void runClientMode() {
+  static unsigned long lastConnectAttempt = 0;
+  const unsigned long reconnectionInterval = 5000; // 5秒重连间隔
+  
   // 检查WiFi连接
   if (!wifiConnected) {
     Serial.println("WiFi断开，尝试重连...");
@@ -97,9 +100,12 @@ void runClientMode() {
     }
   }
   
-  // 检查TCP连接
+  // 检查TCP连接，添加重连间隔
   if (!tcpConnected) {
-    connectToServer();
+    if (millis() - lastConnectAttempt > reconnectionInterval) {
+      connectToServer();
+      lastConnectAttempt = millis();
+    }
   }
   
   // 处理TCP接收数据

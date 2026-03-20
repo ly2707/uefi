@@ -2,7 +2,7 @@
 void initWebServer() {
   if (webServerEnabled && (wifiConnected || currentMode == MODE_SERVER)) {
     webServer.begin();
-    Serial.println("? Web服务器启动成功");
+    Serial.println("✓ Web服务器启动成功");
     Serial.println("  访问地址: http://" + WiFi.localIP().toString());
     Serial.println("  日志查看: http://" + WiFi.localIP().toString() + "/logs");
     Serial.println("  系统状态: http://" + WiFi.localIP().toString() + "/status");
@@ -73,17 +73,17 @@ void handleRootPage(WiFiClient client) {
   html += "<strong>运行模式:</strong> " + String(currentMode == MODE_CLIENT ? "客户端" : "服务器") + "<br>";
   html += "<strong>WiFi状态:</strong> " + String(wifiConnected ? "已连接" : "未连接") + "<br>";
   html += "<strong>SD卡状态:</strong> " + String(sdCardReady ? "正常" : "异常") + "<br>";
-  html += "<strong>UART1?UART2透传:</strong> 已启用<br>";  // 透传功能
+  html += "<strong>UART1↔UART2透传:</strong> 已启用<br>";  // 透传功能
   html += "</div>";
   html += "<div class='menu'>";
-  html += "<a href='/logs'>? 查看日志</a>";
-  html += "<a href='/status'>? 系统状态</a>";
-  html += "<a href='/config'>?? 系统配置</a>";
+  html += "<a href='/logs'>📋 查看日志</a>";
+  html += "<a href='/status'>📊 系统状态</a>";
+  html += "<a href='/config'>⚙️ 系统配置</a>";
   html += "</div>";
   
   // 电源控制
   html += "<div class='info'>";
-  html += "<h3>? 电源控制</h3>";
+  html += "<h3>🔋 电源控制</h3>";
   html += "<form action='/power' method='post'>";
   html += "<input type='hidden' name='action' value='on'>";
   html += "<input type='submit' value='开机' style='width:30%;margin:5px;'>";
@@ -128,7 +128,7 @@ void handleLogsPage(WiFiClient client, String request) {
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>? 日志文件</h1>";
+  html += "<h1>📋 日志文件</h1>";
   
   // 检查SD卡状态
   if (!sdCardReady) {
@@ -184,7 +184,7 @@ void handleStatusPage(WiFiClient client) {
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>? 系统状态</h1>";
+  html += "<h1>📊 系统状态</h1>";
   
   // 系统信息
   html += "<div class='status'>";
@@ -349,7 +349,7 @@ void handleConfigPage(WiFiClient client) {
   html += "}";
   html += "</style></head><body>";
   html += "<div class='container'>";
-  html += "<h1>?? 系统配置</h1>";
+  html += "<h1>⚙️ 系统配置</h1>";
   html += "<form action='/saveconfig' method='post'>";
   
   // 运行模式
