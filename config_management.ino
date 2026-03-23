@@ -59,7 +59,7 @@ void switchMode() {
   currentMode = (currentMode == MODE_CLIENT) ? MODE_SERVER : MODE_CLIENT;
   saveModeToEEPROM();
   
-  Serial.println("\n🔄 模式切换！");
+  Serial.println("\n? 模式切换！");
   Serial.println("新模式: " + String(currentMode == MODE_CLIENT ? "客户端" : "服务器"));
   Serial.println("系统将重启...");
   
@@ -82,7 +82,7 @@ void resetToDefault() {
   saveModeToEEPROM();
   saveConfigToEEPROM();
   
-  Serial.println("\n🔧 恢复默认设置！");
+  Serial.println("\n? 恢复默认设置！");
   Serial.println("系统将重启...");
   
   // LED闪烁提示
